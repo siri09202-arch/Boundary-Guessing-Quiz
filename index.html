@@ -1,0 +1,3224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>県境あてチャレンジ</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+    background:#f1f5f9;color:#0f172a;
+  }
+  
+  /* === Opening Screen === */
+  #opening {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 50%, #eef2ff 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto;
+  }
+  .opening-content {
+    text-align: center;
+    max-width: 520px;
+    width: 100%;
+    animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .opening-badge {
+    display: inline-block;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .opening-title {
+    font-size: clamp(28px, 7vw, 40px);
+    font-weight: 900;
+    color: #0f172a;
+    margin: 0 0 10px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  .opening-subtitle {
+    font-size: 14px;
+    color: #475569;
+    margin: 0 0 28px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .opening-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .opening-btn {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+    text-align: left;
+  }
+  .opening-btn.featured {
+    border-color: #93c5fd;
+    background: linear-gradient(to right, #ffffff, #eff6ff);
+  }
+  .opening-btn:hover {
+    border-color: #3b82f6;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 20px -5px rgba(59, 130, 246, 0.18);
+  }
+  .opening-btn:active {
+    transform: translateY(0);
+  }
+  .opening-btn .icon {
+    font-size: 30px;
+    background: #f8fafc;
+    width: 52px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 13px;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+  }
+  .opening-btn .text-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .opening-btn .label {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .opening-btn .desc {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .opening-back-btn {
+    background: transparent; border: none; color: #64748b;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    margin-top: 8px; padding: 10px;
+  }
+  .opening-back-btn:hover { color: #0f172a; }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === Main App === */
+  #app{display:flex;flex-direction:column;height:100dvh;max-width:1200px;margin:0 auto;box-shadow:0 0 40px rgba(15,23,42,.06)}
+  header{
+    display:flex;align-items:center;gap:8px;padding:8px 12px;
+    background:#fff;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;z-index:20;
+  }
+  header h1{
+    font-size:15px;margin:0;font-weight:800;letter-spacing:.02em;white-space:nowrap;
+    cursor:pointer;padding:4px 6px;border-radius:8px;transition:background .15s;
+  }
+  header h1:hover{background:#f1f5f9}
+  .grow{flex:1}
+  .tabs{
+    display:flex;background:#eef2f7;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap;
+  }
+  .tab{
+    font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:7px;
+    border:none;background:transparent;color:#64748b;cursor:pointer;white-space:nowrap;
+    transition:background .15s,color .15s,box-shadow .15s;margin:0
+  }
+  .tab:hover:not(.active):not(:disabled){color:#334155}
+  .tab.active{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  select{
+    font:inherit;font-size:13px;font-weight:600;padding:6px 9px;border-radius:9px;
+    border:1px solid #cbd5e1;background:#fff;color:inherit;max-width:170px;cursor:pointer;
+  }
+  .stage{position:relative;flex:1;min-height:0;background:#fff;overflow:hidden;display:flex}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .hint{
+    position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    background:rgba(255,255,255,.96);border:1px solid #e2e8f0;border-radius:999px;
+    padding:8px 18px;font-size:13px;font-weight:700;color:#334155;
+    box-shadow:0 4px 16px rgba(15,23,42,.1);pointer-events:none;white-space:nowrap;
+    max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;
+    transition:transform .2s, background .2s;z-index:10;
+  }
+  .zoomctl{
+    position:absolute;right:12px;top:12px;z-index:15;
+    display:flex;flex-direction:column;gap:6px;align-items:center;
+  }
+  .zoomctl button{
+    width:40px;height:40px;padding:0;margin:0;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:700;line-height:1;color:#334155;
+    background:rgba(255,255,255,.95);border:1px solid #e2e8f0;
+    box-shadow:0 3px 12px rgba(15,23,42,.12)
+  }
+  .zoomctl button:hover:not(:disabled){background:#fff;border-color:#94a3b8}
+  .zoom-badge{
+    font-size:10px;font-weight:800;color:#64748b;
+    background:rgba(255,255,255,.9);border:1px solid #e2e8f0;
+    padding:2px 6px;border-radius:6px;pointer-events:none;
+  }
+  .shapectl{
+    position:absolute;left:12px;top:12px;z-index:15;
+    display:flex;flex-direction:column;gap:8px;
+    background:rgba(255,255,255,.95);padding:8px 10px;border-radius:14px;
+    border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(15,23,42,.12)
+  }
+  .shapectl-group{display:flex;flex-direction:column;gap:4px}
+  .shapectl span{font-size:10px;font-weight:800;color:#64748b;text-align:center}
+  .shapectl-row{display:flex;gap:6px;justify-content:center}
+  .shapectl button{
+    width:36px;height:36px;padding:0;margin:0;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:800;color:#ef4444;background:#fef2f2;border-color:#fecaca
+  }
+  .shapectl button:hover{background:#fee2e2}
+  .shapectl button.rot-btn{
+    color:#2563eb;background:#eff6ff;border-color:#bfdbfe;font-size:15px;
+  }
+  .shapectl button.rot-btn:hover{background:#dbeafe}
+  .legend{
+    position:absolute;left:12px;top:12px;z-index:15;
+    display:flex;flex-direction:column;gap:5px;
+    background:rgba(255,255,255,.95);padding:9px 12px;border-radius:11px;
+    border:1px solid #e2e8f0;font-size:11px;font-weight:700;color:#334155;
+    box-shadow:0 2px 10px rgba(15,23,42,.08);pointer-events:none
+  }
+  .legend-item{display:flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  
+  /* === Rank Colors === */
+  .rank-S { color: #d97706 !important; text-shadow: 0 2px 16px rgba(245, 158, 11, 0.35); }
+  .rank-A { color: #059669 !important; text-shadow: 0 2px 16px rgba(16, 185, 129, 0.25); }
+  .rank-B { color: #2563eb !important; text-shadow: 0 2px 16px rgba(37, 99, 235, 0.25); }
+  .rank-C { color: #475569 !important; }
+  .rank-F { color: #e11d48 !important; }
+
+  /* === Result Overlay === */
+  #resultOverlay {
+    position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 32px 36px;
+  }
+  .result-top {
+    display: flex; justify-content: flex-end; width: 100%;
+  }
+  .result-right-panel {
+    text-align: right;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(4px);
+    padding: 12px 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+  }
+  .res-label {
+    font-size: 16px; font-weight: 800; color: #475569; letter-spacing: 0.05em;
+  }
+  .res-score {
+    font-size: 40px; font-weight: 900; color: #0f172a; margin-top: 2px;
+  }
+  .res-rank {
+    font-size: 112px; font-weight: 900; line-height: 0.95; color: #0f172a; margin-top: 6px;
+    font-family: "Arial Black", Impact, -apple-system, sans-serif;
+  }
+  .result-bottom {
+    width: 100%; display: flex; flex-direction: column; gap: 8px;
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(4px);
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+  }
+  .res-bottom-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; gap: 10px;
+  }
+  .res-bottom-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .res-bottom-label {
+    font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.1; white-space: nowrap;
+  }
+  .res-bottom-val {
+    font-size: 15px; font-weight: 700; color: #475569; text-align: right;
+  }
+
+  /* === Challenge Result Overlay === */
+  #challengeResultOverlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: #f8fafc;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 28px 20px; overflow-y: auto;
+  }
+  .challenge-result-content {
+    max-width: 600px; width: 100%;
+    text-align: center;
+    animation: fadeInUp 0.5s ease;
+    padding-bottom: 30px;
+  }
+  .challenge-result-title {
+    font-size: 22px; font-weight: 900; color: #0f172a; margin: 0 0 14px;
+  }
+  .challenge-total-wrap {
+    margin-bottom: 6px;
+  }
+  .challenge-total-label {
+    font-size: 15px; font-weight: 700; color: #475569;
+  }
+  .challenge-total-score {
+    font-size: 54px; font-weight: 900; color: #0f172a; line-height: 1.1;
+  }
+  .challenge-total-score small {
+    font-size: 20px; font-weight: 700; color: #64748b;
+  }
+  .challenge-rank {
+    font-size: 112px; font-weight: 900; line-height: 1; color: #0f172a;
+    font-family: "Arial Black", Impact, sans-serif;
+    margin: 6px 0 18px;
+  }
+  .challenge-breakdown {
+    display: flex; justify-content: center; gap: 24px;
+    font-size: 16px; font-weight: 800; color: #334155;
+    margin-bottom: 18px;
+    background: #fff; padding: 14px; border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+  }
+  .challenge-questions {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 22px;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(15,23,42,.04);
+  }
+  .challenge-q-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 9px 0; border-bottom: 1px solid #f1f5f9;
+    font-size: 14px; gap: 8px;
+  }
+  .challenge-q-row:last-child { border-bottom: none; }
+  .q-name { font-weight: 800; color: #0f172a; }
+  .q-score { font-weight: 800; color: #334155; white-space: nowrap; }
+  .q-score small { font-weight: 600; color: #64748b; }
+  .challenge-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  }
+  .challenge-actions button {
+    padding: 12px 20px; font-size: 14px; border-radius: 12px;
+  }
+
+  /* === Toast Notification === */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #0f172a; color: #fff; font-size: 13px; font-weight: 700;
+    padding: 10px 20px; border-radius: 999px; z-index: 300;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    opacity: 0; pointer-events: none; transition: all 0.25s ease;
+  }
+  .toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  .stage-loading{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;background:rgba(255,255,255,.94);z-index:20;
+    font-size:13px;color:#475569;text-align:center;padding:20px;line-height:1.6
+  }
+  .stage-loading .err{color:#b91c1c;font-weight:700;font-size:14px}
+  .stage-loading .retry{
+    font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:9px;
+    border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer
+  }
+  .stage-loading .retry:hover{background:#f8fafc;border-color:#94a3b8}
+
+  footer{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;
+    border-top:1px solid #e2e8f0;flex-wrap:wrap;z-index:20;
+  }
+  #target{font-size:15px;font-weight:800;min-height:22px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #target small{font-weight:700;color:#475569;font-size:11px;margin-right:6px;background:#f1f5f9;padding:3px 8px;border-radius:6px;border:1px solid #e2e8f0}
+  .btns{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:13px;font-weight:700;padding:9px 14px;border-radius:10px;
+    border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;
+    transition:background .15s,border-color .15s,transform .1s;white-space:nowrap
+  }
+  button:active:not(:disabled){transform:scale(.97)}
+  button:hover:not(:disabled){background:#f8fafc;border-color:#94a3b8}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  button.primary:hover:not(:disabled){background:#1d4ed8;border-color:#1d4ed8}
+  #btnHint[aria-pressed="true"]{background:#ecfdf5;border-color:#10b981;color:#047857}
+  #btnHint[aria-pressed="true"]:hover{background:#d1fae5}
+  [hidden]{display:none!important}
+  #loading{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:16px;background:#f1f5f9;z-index:50;font-size:14px;color:#475569;
+    padding:24px;text-align:center;line-height:1.7
+  }
+  .spin{width:30px;height:30px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (max-width:640px){
+    header h1{display:none}
+    .tab{font-size:11px;padding:5px 8px}
+    select{font-size:12px;max-width:120px;padding:5px 6px}
+    button{font-size:12px;padding:8px 10px}
+    #target{font-size:13px}
+    #resultOverlay { padding: 14px; }
+    .result-right-panel { padding: 8px 12px; }
+    .res-label { font-size: 13px; }
+    .res-score { font-size: 26px; }
+    .res-rank { font-size: 74px; }
+    .res-bottom-label { font-size: 18px; }
+    .res-bottom-val { font-size: 12px; }
+    .challenge-rank { font-size: 84px; }
+    .challenge-total-score { font-size: 40px; }
+    .challenge-breakdown { font-size: 14px; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="spin"></div><div id="loadingTxt">地図データを読み込み中…</div></div>
+<div id="toast" class="toast">コピーしました</div>
+
+<!-- オープニング画面 -->
+<div id="opening" hidden>
+  <div class="opening-content" id="openingMain">
+    <div class="opening-badge">GEOGRAPHY DRAWING CHALLENGE</div>
+    <h1 class="opening-title">🗾 県境あてチャレンジ</h1>
+    <p class="opening-subtitle">記憶を頼りに都道府県や市区町村の輪郭を描き、<br>日本地図の正しい位置にピタリと配置しよう！</p>
+    <div class="opening-options">
+      <button class="opening-btn featured" id="btnChallengeMode">
+        <div class="icon">🏆</div>
+        <div class="text-wrap">
+          <span class="label">課題モード（5問連続）</span>
+          <span class="desc">見本なしで5問連続挑戦！合計500点満点でランク判定</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-tab="pref">
+        <div class="icon">🗾</div>
+        <div class="text-wrap">
+          <span class="label">都道府県境（フリー練習）</span>
+          <span class="desc">47都道府県の形を自由に選んで練習・挑戦</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-tab="merge">
+        <div class="icon">🧩</div>
+        <div class="text-wrap">
+          <span class="label">周辺併合</span>
+          <span class="desc">隣接する周辺都道府県と合体した広域シルエットを当てる</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-tab="muni">
+        <div class="icon">🏙️</div>
+        <div class="text-wrap">
+          <span class="label">市区町村境</span>
+          <span class="desc">全国1,700以上の市区町村の形を当てる上級モード</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-tab="flood100">
+        <div class="icon">🌊</div>
+        <div class="text-wrap">
+          <span class="label">海面100m上昇</span>
+          <span class="desc">標高データ解析！海面が100m上昇した後の都道府県の形を当てる</span>
+        </div>
+      </button>
+    </div>
+  </div>
+  
+  <div class="opening-content" id="openingChallenge" hidden>
+    <div class="opening-badge">5-QUESTION CHALLENGE</div>
+    <h1 class="opening-title">🏆 課題モード</h1>
+    <p class="opening-subtitle">挑戦するジャンルを選択してください（全5問・見本なし）</p>
+    <div class="opening-options">
+      <button class="opening-btn" data-challenge-type="pref">
+        <div class="icon">🗾</div>
+        <div class="text-wrap">
+          <span class="label">都道府県境</span>
+          <span class="desc">ランダムな都道府県5問</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-challenge-type="merge">
+        <div class="icon">🧩</div>
+        <div class="text-wrap">
+          <span class="label">周辺併合</span>
+          <span class="desc">ランダムな都道府県5問（周辺併合）</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-challenge-type="muni">
+        <div class="icon">🏙️</div>
+        <div class="text-wrap">
+          <span class="label">市区町村境</span>
+          <span class="desc">ランダムな市区町村5問</span>
+        </div>
+      </button>
+      <button class="opening-btn" data-challenge-type="flood100">
+        <div class="icon">🌊</div>
+        <div class="text-wrap">
+          <span class="label">海面100m上昇</span>
+          <span class="desc">海面100m上昇後の都道府県5問</span>
+        </div>
+      </button>
+      <button class="opening-back-btn" id="btnOpeningBack">← モード選択に戻る</button>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <h1 id="btnHomeTitle" title="タイトルに戻る">🗾 県境あて</h1>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="pref">都道府県境</button>
+      <button class="tab" data-tab="merge">周辺併合</button>
+      <button class="tab" data-tab="muni">市区町村境</button>
+      <button class="tab" data-tab="flood100">海面100m上昇</button>
+    </div>
+    <div class="grow"></div>
+    <select id="prefSel" aria-label="都道府県を選択"></select>
+    <select id="muniSel" aria-label="市区町村を選択" hidden></select>
+    <button id="btnHint" aria-pressed="false" title="描くときの見本を表示／非表示">見本 OFF</button>
+    <button id="btnRandom">🎲 ランダム</button>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="hint" id="hint"></div>
+
+    <!-- 結果画面オーバーレイ（各問） -->
+    <div id="resultOverlay" hidden>
+      <div class="result-top">
+        <div class="result-right-panel">
+          <div class="res-label">総合点数</div>
+          <div class="res-score"><span id="resTotal">0</span>点/100点</div>
+          <div class="res-rank" id="resRank">A</div>
+        </div>
+      </div>
+      <div class="result-bottom">
+        <div class="res-bottom-row">
+          <div class="res-bottom-label">地形：<span id="resShapeScore">0</span>点/60点</div>
+          <div class="res-bottom-val" id="resShapeDetail">重なり0%/平均誤差0.0km・最大0.0km</div>
+        </div>
+        <div class="res-bottom-row">
+          <div class="res-bottom-label">位置：<span id="resPosScore">0</span>点/40点</div>
+          <div class="res-bottom-val" id="resPosDetail">0.00km差</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 配置モード時の大きさ＆回転コントロール -->
+    <div class="shapectl" id="shapeCtl" hidden>
+      <div class="shapectl-group">
+        <span>大きさ</span>
+        <div class="shapectl-row">
+          <button id="sDown" title="形を小さくする">−</button>
+          <button id="sUp" title="形を大きくする">＋</button>
+        </div>
+      </div>
+      <div class="shapectl-group">
+        <span>回転</span>
+        <div class="shapectl-row">
+          <button id="rLeft" class="rot-btn" title="反時計回りに回転">↺</button>
+          <button id="rRight" class="rot-btn" title="時計回りに回転">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend" id="legend" hidden>
+      <div class="legend-item"><span class="dot" style="background:rgba(16,185,129,.45);border:1.5px solid #059669"></span>正解の境界</div>
+      <div class="legend-item"><span class="dot" style="background:rgba(239,68,68,.35);border:1.5px solid #ef4444"></span>あなたの回答</div>
+      <div class="legend-item" style="color:#64748b;font-weight:600">採点：形60点＋位置40点</div>
+    </div>
+
+    <div class="zoomctl" id="zoomCtl">
+      <button id="zIn" title="拡大" aria-label="拡大">＋</button>
+      <button id="zOut" title="縮小" aria-label="縮小">−</button>
+      <button id="zReset" title="全体表示" aria-label="全体表示">⤾</button>
+      <div class="zoom-badge" id="zoomBadge">100%</div>
+    </div>
+    <div class="stage-loading" id="stageLoading" hidden>
+      <div class="spin" id="stageSpin"></div>
+      <div id="stageLoadingTxt">読み込み中…</div>
+      <button class="retry" id="stageRetry" hidden>再試行</button>
+    </div>
+  </div>
+
+  <footer>
+    <div id="target"></div>
+    <div class="btns">
+      <button id="btnUndo" title="直前の線を消す">↩ 1つ戻す</button>
+      <button id="btnClear">クリア</button>
+      <button id="btnPlace" class="primary">この形で配置 →</button>
+      <button id="btnBack">← 描き直す</button>
+      <button id="btnGrade" class="primary">決定して採点</button>
+      <button id="btnNext" class="primary">次の都道府県 →</button>
+    </div>
+  </footer>
+</div>
+
+<!-- 課題モード総合リザルト画面 -->
+<div id="challengeResultOverlay" hidden>
+  <div class="challenge-result-content">
+    <h2 class="challenge-result-title">🏆 課題モード 総合リザルト</h2>
+    <div class="challenge-total-wrap">
+      <div class="challenge-total-label">総合点数</div>
+      <div class="challenge-total-score"><span id="challengeTotalScore">0</span><small> / 500点</small></div>
+    </div>
+    <div class="challenge-rank" id="challengeRank">S</div>
+    <div class="challenge-breakdown">
+      <div>地形：<span id="challengeShapeTotal">0</span> / 300点</div>
+      <div>位置：<span id="challengePosTotal">0</span> / 200点</div>
+    </div>
+    <div class="challenge-questions" id="challengeQuestionsList"></div>
+    <div class="challenge-actions">
+      <button id="btnChallengeCopy">📋 結果をコピー</button>
+      <button id="btnChallengeRetry" class="primary">もう一度挑戦</button>
+      <button id="btnChallengeHome">タイトルに戻る</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   定数・マスタデータ
+   ========================================================= */
+const DEG = Math.PI / 180;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 18;
+const CLOSE_DIST = 36;
+const MIN_POLY_AREA = 0.5;
+const MIN_POLY_PTS = 3;
+
+const PREFS = [
+  "北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県",
+  "茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県",
+  "新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県",
+  "三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県",
+  "鳥取県","島根県","岡山県","広島県","山口県",
+  "徳島県","香川県","愛媛県","高知県",
+  "福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"
+];
+
+const PREF_CODE = {
+  "北海道":"01","青森県":"02","岩手県":"03","宮城県":"04","秋田県":"05",
+  "山形県":"06","福島県":"07","茨城県":"08","栃木県":"09","群馬県":"10",
+  "埼玉県":"11","千葉県":"12","東京都":"13","神奈川県":"14","新潟県":"15",
+  "富山県":"16","石川県":"17","福井県":"18","山梨県":"19","長野県":"20",
+  "岐阜県":"21","静岡県":"22","愛知県":"23","三重県":"24","滋賀県":"25",
+  "京都府":"26","大阪府":"27","兵庫県":"28","奈良県":"29","和歌山県":"30",
+  "鳥取県":"31","島根県":"32","岡山県":"33","広島県":"34","山口県":"35",
+  "徳島県":"36","香川県":"37","愛媛県":"38","高知県":"39","福岡県":"40",
+  "佐賀県":"41","長崎県":"42","熊本県":"43","大分県":"44","宮崎県":"45",
+  "鹿児島県":"46","沖縄県":"47"
+};
+
+const ROMAJI = {
+  hokkaido:"北海道", aomori:"青森県", iwate:"岩手県", miyagi:"宮城県", akita:"秋田県",
+  yamagata:"山形県", fukushima:"福島県", ibaraki:"茨城県", tochigi:"栃木県", gunma:"群馬県",
+  saitama:"埼玉県", chiba:"千葉県", tokyo:"東京都", kanagawa:"神奈川県", niigata:"新潟県",
+  toyama:"富山県", ishikawa:"石川県", fukui:"福井県", yamanashi:"山梨県", nagano:"長野県",
+  gifu:"岐阜県", shizuoka:"静岡県", aichi:"愛知県", mie:"三重県", shiga:"滋賀県",
+  kyoto:"京都府", osaka:"大阪府", hyogo:"兵庫県", nara:"奈良県", wakayama:"和歌山県",
+  tottori:"鳥取県", shimane:"島根県", okayama:"岡山県", hiroshima:"広島県", yamaguchi:"山口県",
+  tokushima:"徳島県", kagawa:"香川県", ehime:"愛媛県", kochi:"高知県", fukuoka:"福岡県",
+  saga:"佐賀県", nagasaki:"長崎県", kumamoto:"熊本県", oita:"大分県", miyazaki:"宮崎県",
+  kagoshima:"鹿児島県", okinawa:"沖縄県"
+};
+
+const BASE_NAMES = PREFS.map(p => p.replace(/[都府県]$/, ""));
+
+const BX0 = 122.5 * DEG, BX1 = 146.5 * DEG;
+const BY0 = projLat(46), BY1 = projLat(24);
+
+/* 隣接都道府県マスタ */
+const NEIGHBORS = {
+  "北海道": [],
+  "青森県": ["岩手県", "秋田県"],
+  "岩手県": ["青森県", "秋田県", "宮城県"],
+  "宮城県": ["岩手県", "秋田県", "山形県", "福島県"],
+  "秋田県": ["青森県", "岩手県", "宮城県", "山形県"],
+  "山形県": ["秋田県", "宮城県", "福島県", "新潟県"],
+  "福島県": ["宮城県", "山形県", "新潟県", "茨城県", "栃木県", "群馬県"],
+  "茨城県": ["福島県", "栃木県", "埼玉県", "千葉県"],
+  "栃木県": ["福島県", "茨城県", "群馬県", "埼玉県"],
+  "群馬県": ["福島県", "栃木県", "埼玉県", "新潟県", "長野県"],
+  "埼玉県": ["茨城県", "栃木県", "群馬県", "千葉県", "東京都", "山梨県", "長野県"],
+  "千葉県": ["茨城県", "埼玉県", "東京都", "神奈川県"],
+  "東京都": ["埼玉県", "千葉県", "神奈川県", "山梨県"],
+  "神奈川県": ["千葉県", "東京都", "山梨県", "静岡県"],
+  "新潟県": ["山形県", "福島県", "群馬県", "富山県", "長野県"],
+  "富山県": ["新潟県", "石川県", "長野県", "岐阜県"],
+  "石川県": ["富山県", "福井県", "岐阜県"],
+  "福井県": ["石川県", "岐阜県", "滋賀県", "京都府"],
+  "山梨県": ["埼玉県", "東京都", "神奈川県", "長野県", "静岡県"],
+  "長野県": ["群馬県", "埼玉県", "新潟県", "富山県", "山梨県", "岐阜県", "静岡県", "愛知県"],
+  "岐阜県": ["富山県", "石川県", "福井県", "長野県", "愛知県", "三重県", "滋賀県"],
+  "静岡県": ["神奈川県", "山梨県", "長野県", "愛知県"],
+  "愛知県": ["長野県", "岐阜県", "静岡県", "三重県"],
+  "三重県": ["岐阜県", "愛知県", "滋賀県", "京都府", "奈良県", "和歌山県"],
+  "滋賀県": ["福井県", "岐阜県", "三重県", "京都府"],
+  "京都府": ["福井県", "三重県", "滋賀県", "大阪府", "兵庫県", "奈良県"],
+  "大阪府": ["京都府", "兵庫県", "奈良県", "和歌山県"],
+  "兵庫県": ["京都府", "大阪府", "鳥取県", "岡山県", "徳島県"],
+  "奈良県": ["三重県", "京都府", "大阪府", "和歌山県"],
+  "和歌山県": ["三重県", "大阪府", "奈良県"],
+  "鳥取県": ["兵庫県", "島根県", "岡山県", "広島県"],
+  "島根県": ["鳥取県", "広島県", "山口県"],
+  "岡山県": ["兵庫県", "島根県", "広島県", "香川県"],
+  "広島県": ["鳥取県", "島根県", "岡山県", "山口県", "愛媛県"],
+  "山口県": ["島根県", "広島県", "福岡県"],
+  "徳島県": ["兵庫県", "香川県", "愛媛県", "高知県"],
+  "香川県": ["岡山県", "徳島県", "愛媛県"],
+  "愛媛県": ["広島県", "徳島県", "香川県", "高知県"],
+  "高知県": ["徳島県", "愛媛県"],
+  "福岡県": ["山口県", "佐賀県", "熊本県", "大分県"],
+  "佐賀県": ["福岡県", "長崎県"],
+  "長崎県": ["佐賀県"],
+  "熊本県": ["福岡県", "大分県", "宮崎県", "鹿児島県"],
+  "大分県": ["福岡県", "熊本県", "宮崎県"],
+  "宮崎県": ["大分県", "熊本県", "鹿児島県"],
+  "鹿児島県": ["熊本県", "宮崎県"],
+  "沖縄県": []
+};
+
+const SOURCES = [
+  "https://cdn.jsdelivr.net/gh/dataofjapan/land@master/japan.geojson",
+  "https://raw.githubusercontent.com/dataofjapan/land/master/japan.geojson",
+  "https://geolonia.github.io/japanese-prefectures/prefectures.json",
+  "https://raw.githubusercontent.com/geolonia/japanese-prefectures/master/prefectures.json"
+];
+
+function MUNI_URLS(code){
+  const base = "data/municipality/geojson/s0010/N03-21_" + code + "_210101";
+  return [
+    "https://cdn.jsdelivr.net/gh/smartnews-smri/japan-topography@main/" + base + ".json",
+    "https://raw.githubusercontent.com/smartnews-smri/japan-topography/main/" + base + ".json",
+    "https://raw.githubusercontent.com/smartnews-smri/japan-topography/master/" + base + ".json",
+    "https://cdn.jsdelivr.net/gh/smartnews-smri/japan-topography@main/" + base + ".geojson",
+    "https://raw.githubusercontent.com/smartnews-smri/japan-topography/main/" + base + ".geojson"
+  ];
+}
+
+/* =========================================================
+   Webメルカトル投影関数
+   ========================================================= */
+function projLon(lon){ return lon * DEG; }
+function projLat(lat){
+  lat = Math.max(-85, Math.min(85, lat));
+  return -Math.log(Math.tan(Math.PI / 4 + lat * DEG / 2));
+}
+
+/* =========================================================
+   アプリケーション状態管理
+   ========================================================= */
+const state = {
+  loaded: false,
+  prefs: new Map(),
+  muniCache: new Map(),
+  mergeCache: new Map(),
+  flood100Cache: new Map(),
+  floodJapanRings: null,
+  demTileCache: new Map(),
+  mapBBox: null,
+
+  base: { s: 1, ox: 0, oy: 0 },
+  view: { s: 1, ox: 0, oy: 0 },
+  zoom: 1,
+  pan: { x: 0, y: 0 },
+
+  fitBBox: null,
+  tab: "pref",
+  currentPref: null,
+  currentMuni: null,
+  target: null,
+
+  mode: "draw", // "draw" | "place" | "result" | "challengeResult"
+  polys: [],
+  stroke: null,
+  drawZoom: 1,
+  drawPan: { x: 0, y: 0 },
+  placed: { x: 0, y: 0 },
+  scale: 1,
+  rotation: 0, // ラジアン角での回転微調整
+  score: 0,
+  scoreDetail: { shape: 0, pos: 0, iou: 0, meanKm: 0, maxKm: 0, distKm: 0, solidity: 0, refSolidity: 0 },
+  resultLocked: false,
+
+  showHint: false,
+
+  challenge: {
+    active: false,
+    type: "pref",
+    questions: [],
+    currentIndex: 0,
+    scores: []
+  }
+};
+
+let gesture = null;
+const pointers = new Map();
+
+/* =========================================================
+   DOM / キャンバス / トースト通知
+   ========================================================= */
+const CV = document.getElementById("cv");
+const ctx = CV.getContext("2d");
+let W = 1, H = 1, DPR = 1;
+let mapCache = null;
+let viewDirty = true;
+let rafId = 0;
+let hintCache = null;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function showStageLoading(msg){
+  document.getElementById("stageSpin").hidden = false;
+  document.getElementById("stageRetry").hidden = true;
+  document.getElementById("stageLoadingTxt").innerHTML = msg || "読み込み中…";
+  document.getElementById("stageLoading").hidden = false;
+}
+function showStageError(msg, retryFn){
+  document.getElementById("stageSpin").hidden = true;
+  const retry = document.getElementById("stageRetry");
+  retry.hidden = false;
+  retry.onclick = () => { hideStageLoading(); if(retryFn) retryFn(); };
+  document.getElementById("stageLoadingTxt").innerHTML =
+    '<div class="err">読み込み失敗</div>' + (msg || "");
+  document.getElementById("stageLoading").hidden = false;
+}
+function hideStageLoading(){
+  document.getElementById("stageLoading").hidden = true;
+}
+
+/* =========================================================
+   幾何計算ユーティリティ
+   ========================================================= */
+function ringArea(pts){
+  let a = 0;
+  for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+    a += pts[j].x * pts[i].y - pts[i].x * pts[j].y;
+  }
+  return a / 2;
+}
+function ringCentroid(pts){
+  let a = 0, cx = 0, cy = 0;
+  for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+    const f = pts[j].x * pts[i].y - pts[i].x * pts[j].y;
+    a += f; cx += (pts[j].x + pts[i].x) * f; cy += (pts[j].y + pts[i].y) * f;
+  }
+  a *= 0.5;
+  if(Math.abs(a) < 1e-12){
+    let sx = 0, sy = 0;
+    for(const p of pts){ sx += p.x; sy += p.y; }
+    return { x: sx / pts.length, y: sy / pts.length };
+  }
+  return { x: cx / (6 * a), y: cy / (6 * a) };
+}
+function bboxOfRings(rings){
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for(const r of rings){
+    for(const p of r){
+      if(p.x < minX) minX = p.x;
+      if(p.x > maxX) maxX = p.x;
+      if(p.y < minY) minY = p.y;
+      if(p.y > maxY) maxY = p.y;
+    }
+  }
+  return { minX, minY, maxX, maxY };
+}
+function pointInPoly(x, y, poly){
+  let inside = false;
+  for(let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+    if(((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function nearStart(pts){
+  if(pts.length < 4) return false;
+  const a = pts[0], b = pts[pts.length - 1];
+  return Math.hypot(a.x - b.x, a.y - b.y) * state.drawZoom < CLOSE_DIST;
+}
+function s2b(sx, sy){
+  return {
+    x: (sx - state.drawPan.x) / state.drawZoom,
+    y: (sy - state.drawPan.y) / state.drawZoom
+  };
+}
+function zoomDrawAt(sx, sy, factor){
+  const nz = Math.min(MAX_ZOOM, Math.max(0.4, state.drawZoom * factor));
+  if(Math.abs(nz - state.drawZoom) < 1e-6) return false;
+  const bx = (sx - state.drawPan.x) / state.drawZoom;
+  const by = (sy - state.drawPan.y) / state.drawZoom;
+  state.drawZoom = nz;
+  state.drawPan.x = sx - bx * nz;
+  state.drawPan.y = sy - by * nz;
+  updateZoomBadge();
+  return true;
+}
+function combinedShape(){
+  const polys = state.polys;
+  if(!polys.length) return null;
+  let A = 0, cx = 0, cy = 0;
+  for(const p of polys){
+    A += p.area;
+    cx += p.centroid.x * p.area;
+    cy += p.centroid.y * p.area;
+  }
+  const c = A > 0 ? { x: cx / A, y: cy / A } : { x: polys[0].centroid.x, y: polys[0].centroid.y };
+  return { area: A, centroid: c };
+}
+function userWorldRings(){
+  const comb = combinedShape();
+  if(!comb) return [];
+  const s = state.scale;
+  const cos = Math.cos(state.rotation);
+  const sin = Math.sin(state.rotation);
+  return state.polys.map(poly => poly.pts.map(p => {
+    const dx = (p.x - comb.centroid.x) * s;
+    const dy = (p.y - comb.centroid.y) * s;
+    return {
+      x: state.placed.x + (dx * cos - dy * sin),
+      y: state.placed.y + (dx * sin + dy * cos)
+    };
+  }));
+}
+function pointInUserShape(sx, sy){
+  const rings = userWorldRings();
+  const v = state.view;
+  for(const ring of rings){
+    const sp = ring.map(q => ({ x: q.x * v.s + v.ox, y: q.y * v.s + v.oy }));
+    if(pointInPoly(sx, sy, sp)) return true;
+  }
+  return false;
+}
+
+/* =========================================================
+   外周境界線の抽出 (内部の共有辺・共有頂点を除外する)
+   ========================================================= */
+function getOuterBoundaryPath(rings, scale, ox, oy) {
+  const fillPath = new Path2D();
+  for(const ring of rings){
+    if(ring.length < 3) continue;
+    fillPath.moveTo(ring[0].x * scale + ox, ring[0].y * scale + oy);
+    for(let i = 1; i < ring.length; i++){
+      fillPath.lineTo(ring[i].x * scale + ox, ring[i].y * scale + oy);
+    }
+    fillPath.closePath();
+  }
+
+  if (rings.length <= 1) {
+    return { fillPath, strokePath: fillPath };
+  }
+
+  const strokePath = new Path2D();
+  const edgeMap = new Map();
+  
+  const getKey = (p1, p2) => {
+    const x1 = Math.round(p1.x * 1e6);
+    const y1 = Math.round(p1.y * 1e6);
+    const x2 = Math.round(p2.x * 1e6);
+    const y2 = Math.round(p2.y * 1e6);
+    if (x1 === x2 && y1 === y2) return null;
+    const k1 = `${x1},${y1}`;
+    const k2 = `${x2},${y2}`;
+    return k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+  };
+
+  for (const ring of rings) {
+    if (ring.length < 2) continue;
+    for (let i = 0; i < ring.length; i++) {
+      const p1 = ring[i];
+      const p2 = ring[(i + 1) % ring.length];
+      const k = getKey(p1, p2);
+      if (!k) continue;
+      if (!edgeMap.has(k)) {
+        edgeMap.set(k, { p1, p2, count: 0 });
+      }
+      edgeMap.get(k).count++;
+    }
+  }
+
+  for (const edge of edgeMap.values()) {
+    if (edge.count % 2 === 1) {
+      strokePath.moveTo(edge.p1.x * scale + ox, edge.p1.y * scale + oy);
+      strokePath.lineTo(edge.p2.x * scale + ox, edge.p2.y * scale + oy);
+    }
+  }
+  return { fillPath, strokePath };
+}
+
+/* =========================================================
+   GeoJSON 正規化（都道府県）
+   ========================================================= */
+function normalizeName(props){
+  const strs = [];
+  for(const k in props){ if(typeof props[k] === "string") strs.push(props[k]); }
+  for(const raw of strs){
+    const t = raw.replace(/[\s\u3000]/g, "");
+    if(!t) continue;
+    let idx = PREFS.indexOf(t);
+    if(idx >= 0) return PREFS[idx];
+    idx = BASE_NAMES.indexOf(t.replace(/[都府県]$/, ""));
+    if(idx >= 0 && t.length >= 2) return PREFS[idx];
+    let key = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
+    if(!key) continue;
+    if(ROMAJI[key]) return ROMAJI[key];
+    if(key.length > 4){
+      for(const suf of ["ken","fu","to"]){
+        if(key.endsWith(suf)){
+          const k2 = key.slice(0, -suf.length);
+          if(ROMAJI[k2]) return ROMAJI[k2];
+        }
+      }
+    }
+  }
+  return null;
+}
+function collectRings(geom, out){
+  if(!geom) return;
+  const t = geom.type;
+  if(t === "Polygon"){
+    for(const ring of geom.coordinates) out.push(ring);
+  } else if(t === "MultiPolygon"){
+    for(const poly of geom.coordinates) for(const ring of poly) out.push(ring);
+  } else if(t === "GeometryCollection"){
+    for(const g of geom.geometries) collectRings(g, out);
+  }
+}
+function projectRing(ring){
+  const pts = [];
+  for(const c of ring){
+    if(!c || c.length < 2) continue;
+    const lon = +c[0], lat = +c[1];
+    if(!isFinite(lon) || !isFinite(lat)) continue;
+    pts.push({ x: projLon(lon), y: projLat(lat) });
+  }
+  return pts;
+}
+
+function buildPrefs(gj){
+  const feats = gj && gj.type === "FeatureCollection" ? (gj.features || [])
+              : gj && gj.type === "Feature" ? [gj] : [];
+  const raw = new Map();
+  for(const f of feats){
+    const name = normalizeName(f.properties || {});
+    if(!name) continue;
+    const rings = [];
+    collectRings(f.geometry, rings);
+    if(!rings.length) continue;
+    let arr = raw.get(name);
+    if(!arr){ arr = []; raw.set(name, arr); }
+    for(const r of rings){
+      const pr = projectRing(r);
+      if(pr.length >= 3) arr.push(pr);
+    }
+  }
+  const out = new Map();
+  for(const [name, rings] of raw){
+    const infos = rings.map(r => ({ r, a: Math.abs(ringArea(r)), c: ringCentroid(r) }));
+    const kept = [];
+    for(const it of infos){
+      if(it.a <= 0) continue;
+      if(it.c.x < BX0 || it.c.x > BX1) continue;
+      if(it.c.y < BY0 || it.c.y > BY1) continue;
+      kept.push(it.r);
+    }
+    if(!kept.length) continue;
+    let area = 0;
+    for(const r of kept) area += Math.abs(ringArea(r));
+    const bbox = bboxOfRings(kept);
+    out.set(name, { name, rings: kept, bbox, area });
+  }
+  return out;
+}
+
+/* =========================================================
+   GeoJSON 正規化（市区町村）
+   ========================================================= */
+function pickProp(props, keys){
+  for(const k of keys){
+    if(props[k] != null){
+      const v = String(props[k]).trim();
+      if(v !== "") return v;
+    }
+  }
+  return "";
+}
+
+function buildMunis(gj, prefName){
+  const feats = (gj && gj.features) || [];
+  const raw = new Map();
+
+  for(const f of feats){
+    const p = f.properties || {};
+
+    const muniName = pickProp(p, ["N03_004", "市区町村名", "市町村名", "name", "NAME", "muni"]);
+    const county   = pickProp(p, ["N03_003", "郡名", "郡・政令都市名"]);
+    const wardName = pickProp(p, ["N03_005", "区名", "政令指定都市の区名"]);
+    const code     = pickProp(p, ["N03_007", "行政区域コード", "id", "ID", "code"]);
+
+    let display;
+    if(wardName){
+      display = (county || muniName) + wardName;
+    } else if(muniName){
+      display = muniName;
+    } else {
+      continue;
+    }
+    if(display === "所属未定地") continue;
+
+    const key = code || display;
+
+    const rings = [];
+    collectRings(f.geometry, rings);
+    if(!rings.length) continue;
+
+    let entry = raw.get(key);
+    if(!entry){ entry = { display, rings: [] }; raw.set(key, entry); }
+    for(const r of rings){
+      const pr = projectRing(r);
+      if(pr.length >= 3) entry.rings.push(pr);
+    }
+  }
+
+  const out = new Map();
+  for(const [code, entry] of raw){
+    if(!entry.rings.length) continue;
+    let area = 0;
+    for(const r of entry.rings) area += Math.abs(ringArea(r));
+    const bbox = bboxOfRings(entry.rings);
+    out.set(code, { display: entry.display, code, pref: prefName, rings: entry.rings, bbox, area });
+  }
+  return out;
+}
+
+async function fetchJSON(url, ms){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 20000);
+  try{
+    const res = await fetch(url, { signal: ctrl.signal });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadMunicipalityData(prefName){
+  if(state.muniCache.has(prefName)) return state.muniCache.get(prefName);
+  const code = PREF_CODE[prefName];
+  if(!code) throw new Error("都道府県コードが見つかりません: " + prefName);
+
+  let gj = null, lastErr = null;
+  for(const url of MUNI_URLS(code)){
+    try{
+      gj = await fetchJSON(url);
+      if(gj && (gj.type === "FeatureCollection" || gj.features)) break;
+      gj = null;
+    }catch(e){
+      lastErr = e;
+    }
+  }
+  if(!gj){
+    throw lastErr || new Error("全URLで取得失敗（ファイルが見つかりません）");
+  }
+
+  const munis = buildMunis(gj, prefName);
+  if(!munis.size){
+    throw new Error("GeoJSONは取得できましたが、市区町村を抽出できませんでした");
+  }
+  state.muniCache.set(prefName, munis);
+  return munis;
+}
+
+/* =========================================================
+   周辺併合ロジック
+   ========================================================= */
+function findNeighbors(prefName) {
+  const names = NEIGHBORS[prefName] || [];
+  const result = [];
+  for (const name of names) {
+    const p = state.prefs.get(name);
+    if (p) result.push(p);
+  }
+  return result;
+}
+
+function selectMergePref(prefName){
+  state.tab = "merge";
+  state.currentPref = prefName;
+  state.currentMuni = null;
+  const sel = document.getElementById("prefSel");
+  if(sel) sel.value = prefName;
+  const p = state.prefs.get(prefName);
+  if(!p) return;
+
+  let merged;
+  if (state.mergeCache.has(prefName)) {
+    merged = state.mergeCache.get(prefName);
+  } else {
+    const neighbors = findNeighbors(prefName);
+    const allRings = [...p.rings];
+    for (const n of neighbors) {
+      allRings.push(...n.rings);
+    }
+    const bbox = bboxOfRings(allRings);
+    let area = 0;
+    for (const r of allRings) area += Math.abs(ringArea(r));
+    merged = {
+      name: prefName,
+      display: prefName + " (+周辺)",
+      rings: allRings,
+      bbox: bbox,
+      area: area
+    };
+    state.mergeCache.set(prefName, merged);
+  }
+  setTarget(merged);
+}
+
+/* =========================================================
+   海面100m上昇ロジック（国土地理院 標高タイル DEM PNG + マーチングスクエア）
+   ========================================================= */
+function mercToTile(mx, my, z) {
+  const n = Math.pow(2, z);
+  const tx = (mx + Math.PI) / (2 * Math.PI) * n;
+  const ty = (my + Math.PI) / (2 * Math.PI) * n;
+  return { tx, ty };
+}
+function tileToMerc(tx, ty, z) {
+  const n = Math.pow(2, z);
+  const mx = tx / n * (2 * Math.PI) - Math.PI;
+  const my = ty / n * (2 * Math.PI) - Math.PI;
+  return { mx, my };
+}
+
+function loadDemTile(z, x, y) {
+  const key = `${z}/${x}/${y}`;
+  if (state.demTileCache.has(key)) return state.demTileCache.get(key);
+  const p = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, 256, 256).data;
+      const elev = new Float32Array(256 * 256);
+      for (let i = 0; i < 256 * 256; i++) {
+        const r = data[i * 4];
+        const gr = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        const a = data[i * 4 + 3];
+        if (a === 0 || (r === 128 && gr === 0 && b === 0)) {
+          elev[i] = -9999;
+        } else {
+          const xVal = r * 65536 + gr * 256 + b;
+          const u = 0.01;
+          elev[i] = (xVal < 8388608) ? xVal * u : (xVal - 16777216) * u;
+        }
+      }
+      resolve(elev);
+    };
+    img.onerror = () => {
+      state.demTileCache.delete(key);
+      resolve(null);
+    };
+    img.src = `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`;
+  });
+  state.demTileCache.set(key, p);
+  return p;
+}
+
+function simplifyRing(pts, tol) {
+  if (pts.length <= 4) return pts;
+  const sqTol = tol * tol;
+  const out = [pts[0]];
+  let last = pts[0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const dx = pts[i].x - last.x, dy = pts[i].y - last.y;
+    if (dx * dx + dy * dy >= sqTol) {
+      out.push(pts[i]);
+      last = pts[i];
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+function extractFloodRings(grid, cols, rows, minTx, minTy, dTx, dTy, z, threshold, tol = 1e-6, minArea = 1e-11) {
+  const segs = [];
+  const edgePts = new Map();
+  const ptList = [];
+
+  function getEdgePt(ix, iy, side) {
+    let gx, gy, horiz;
+    if (side === 0) { gx = ix; gy = iy; horiz = true; }
+    else if (side === 2) { gx = ix; gy = iy + 1; horiz = true; }
+    else if (side === 3) { gx = ix; gy = iy; horiz = false; }
+    else { gx = ix + 1; gy = iy; horiz = false; }
+
+    const k = `${horiz ? 1 : 0}_${gx}_${gy}`;
+    if (edgePts.has(k)) return edgePts.get(k);
+
+    let v0, v1, t = 0.5;
+    if (horiz) {
+      v0 = grid[gy * cols + gx];
+      v1 = grid[gy * cols + gx + 1];
+      if (v0 > -5000 && v1 > -5000 && v1 !== v0) {
+        t = Math.max(0.05, Math.min(0.95, (threshold - v0) / (v1 - v0)));
+      }
+      const tx = minTx + (gx + t) * dTx;
+      const ty = minTy + gy * dTy;
+      const m = tileToMerc(tx, ty, z);
+      const id = ptList.length;
+      ptList.push({ x: m.mx, y: m.my });
+      edgePts.set(k, id);
+      return id;
+    } else {
+      v0 = grid[gy * cols + gx];
+      v1 = grid[(gy + 1) * cols + gx];
+      if (v0 > -5000 && v1 > -5000 && v1 !== v0) {
+        t = Math.max(0.05, Math.min(0.95, (threshold - v0) / (v1 - v0)));
+      }
+      const tx = minTx + gx * dTx;
+      const ty = minTy + (gy + t) * dTy;
+      const m = tileToMerc(tx, ty, z);
+      const id = ptList.length;
+      ptList.push({ x: m.mx, y: m.my });
+      edgePts.set(k, id);
+      return id;
+    }
+  }
+
+  for (let iy = 0; iy < rows - 1; iy++) {
+    for (let ix = 0; ix < cols - 1; ix++) {
+      const c0 = grid[iy * cols + ix] >= threshold ? 1 : 0;
+      const c1 = grid[iy * cols + ix + 1] >= threshold ? 2 : 0;
+      const c2 = grid[(iy + 1) * cols + ix + 1] >= threshold ? 4 : 0;
+      const c3 = grid[(iy + 1) * cols + ix] >= threshold ? 8 : 0;
+      const code = c0 | c1 | c2 | c3;
+      if (code === 0 || code === 15) continue;
+
+      switch (code) {
+        case 1: segs.push([getEdgePt(ix, iy, 3), getEdgePt(ix, iy, 0)]); break;
+        case 2: segs.push([getEdgePt(ix, iy, 0), getEdgePt(ix, iy, 1)]); break;
+        case 3: segs.push([getEdgePt(ix, iy, 3), getEdgePt(ix, iy, 1)]); break;
+        case 4: segs.push([getEdgePt(ix, iy, 1), getEdgePt(ix, iy, 2)]); break;
+        case 5:
+          segs.push([getEdgePt(ix, iy, 3), getEdgePt(ix, iy, 0)]);
+          segs.push([getEdgePt(ix, iy, 1), getEdgePt(ix, iy, 2)]);
+          break;
+        case 6: segs.push([getEdgePt(ix, iy, 0), getEdgePt(ix, iy, 2)]); break;
+        case 7: segs.push([getEdgePt(ix, iy, 3), getEdgePt(ix, iy, 2)]); break;
+        case 8: segs.push([getEdgePt(ix, iy, 2), getEdgePt(ix, iy, 3)]); break;
+        case 9: segs.push([getEdgePt(ix, iy, 2), getEdgePt(ix, iy, 0)]); break;
+        case 10:
+          segs.push([getEdgePt(ix, iy, 0), getEdgePt(ix, iy, 1)]);
+          segs.push([getEdgePt(ix, iy, 2), getEdgePt(ix, iy, 3)]);
+          break;
+        case 11: segs.push([getEdgePt(ix, iy, 2), getEdgePt(ix, iy, 1)]); break;
+        case 12: segs.push([getEdgePt(ix, iy, 1), getEdgePt(ix, iy, 3)]); break;
+        case 13: segs.push([getEdgePt(ix, iy, 1), getEdgePt(ix, iy, 0)]); break;
+        case 14: segs.push([getEdgePt(ix, iy, 0), getEdgePt(ix, iy, 3)]); break;
+      }
+    }
+  }
+
+  const adj = new Map();
+  for (let i = 0; i < segs.length; i++) {
+    const [a, b] = segs[i];
+    if (!adj.has(a)) adj.set(a, []);
+    adj.get(a).push(b);
+  }
+
+  const rings = [];
+  for (const [start] of adj) {
+    const list = adj.get(start);
+    if (!list || !list.length) continue;
+    const ring = [ptList[start]];
+    let curr = list.pop();
+    while (curr !== undefined && curr !== start) {
+      ring.push(ptList[curr]);
+      const nextList = adj.get(curr);
+      if (!nextList || !nextList.length) break;
+      curr = nextList.pop();
+    }
+    if (ring.length >= 3) {
+      const simp = simplifyRing(ring, tol);
+      if (simp.length >= 3 && Math.abs(ringArea(simp)) > minArea) {
+        rings.push(simp);
+      }
+    }
+  }
+  return rings;
+}
+
+async function computeFloodPref(prefName) {
+  if (state.flood100Cache.has(prefName)) return state.flood100Cache.get(prefName);
+  const p = state.prefs.get(prefName);
+  if (!p) throw new Error("都道府県が見つかりません");
+
+  const z = (prefName === "北海道") ? 8 : 9;
+  const maxDim = 240;
+
+  const ringInfos = p.rings.map(r => ({ r, bb: bboxOfRings([r]), area: Math.abs(ringArea(r)) }));
+  const groups = [];
+  for (const item of ringInfos) {
+    if (item.area <= 0) continue;
+    let mergedGroup = null;
+    for (const g of groups) {
+      if (!(item.bb.maxX < g.bb.minX || item.bb.minX > g.bb.maxX || item.bb.maxY < g.bb.minY || item.bb.minY > g.bb.maxY)) {
+        mergedGroup = g;
+        break;
+      }
+    }
+    if (mergedGroup) {
+      mergedGroup.rings.push(item.r);
+      mergedGroup.bb.minX = Math.min(mergedGroup.bb.minX, item.bb.minX);
+      mergedGroup.bb.minY = Math.min(mergedGroup.bb.minY, item.bb.minY);
+      mergedGroup.bb.maxX = Math.max(mergedGroup.bb.maxX, item.bb.maxX);
+      mergedGroup.bb.maxY = Math.max(mergedGroup.bb.maxY, item.bb.maxY);
+    } else {
+      groups.push({ rings: [item.r], bb: { ...item.bb } });
+    }
+  }
+
+  const neededTiles = new Set();
+  const groupParams = [];
+
+  for (const g of groups) {
+    const pad = 0.001;
+    const minX = g.bb.minX - pad, minY = g.bb.minY - pad;
+    const maxX = g.bb.maxX + pad, maxY = g.bb.maxY + pad;
+    const t0 = mercToTile(minX, minY, z);
+    const t1 = mercToTile(maxX, maxY, z);
+
+    const tx0 = Math.floor(t0.tx), ty0 = Math.floor(t0.ty);
+    const tx1 = Math.floor(t1.tx), ty1 = Math.floor(t1.ty);
+
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        neededTiles.add(`${tx},${ty}`);
+      }
+    }
+    groupParams.push({ g, t0, t1 });
+  }
+
+  const tileEntries = Array.from(neededTiles).map(k => {
+    const [tx, ty] = k.split(",").map(Number);
+    return { k, tx, ty };
+  });
+  const tileResults = await Promise.all(tileEntries.map(e => loadDemTile(z, e.tx, e.ty)));
+  const tileMap = new Map();
+  tileEntries.forEach((e, idx) => tileMap.set(e.k, tileResults[idx]));
+
+  const allFloodRings = [];
+
+  for (const { g, t0, t1 } of groupParams) {
+    const minTx = t0.tx, minTy = t0.ty;
+    const maxTx = t1.tx, maxTy = t1.ty;
+    const spanX = maxTx - minTx, spanY = maxTy - minTy;
+    if (spanX <= 0 || spanY <= 0) continue;
+
+    const idealCols = Math.ceil(spanX * 256) + 2;
+    const idealRows = Math.ceil(spanY * 256) + 2;
+    const scaleDown = Math.max(1, Math.max(idealCols, idealRows) / maxDim);
+    const cols = Math.max(6, Math.ceil(idealCols / scaleDown));
+    const rows = Math.max(6, Math.ceil(idealRows / scaleDown));
+    const dTx = spanX / (cols - 1);
+    const dTy = spanY / (rows - 1);
+
+    const grid = new Float32Array(cols * rows);
+    grid.fill(-9999);
+
+    for (let iy = 1; iy < rows - 1; iy++) {
+      const ty = minTy + iy * dTy;
+      const tileY = Math.floor(ty);
+      const py = Math.min(255, Math.max(0, Math.floor((ty - tileY) * 256)));
+      for (let ix = 1; ix < cols - 1; ix++) {
+        const tx = minTx + ix * dTx;
+        const m = tileToMerc(tx, ty, z);
+        if (m.mx < g.bb.minX || m.mx > g.bb.maxX || m.my < g.bb.minY || m.my > g.bb.maxY) continue;
+
+        let insideCount = 0;
+        for (const r of g.rings) {
+          if (pointInPoly(m.mx, m.my, r)) insideCount++;
+        }
+        if (insideCount % 2 === 0) continue;
+
+        const tileX = Math.floor(tx);
+        const tData = tileMap.get(`${tileX},${tileY}`);
+        if (!tData) continue;
+        const px = Math.min(255, Math.max(0, Math.floor((tx - tileX) * 256)));
+        grid[iy * cols + ix] = tData[py * 256 + px];
+      }
+    }
+
+    const extracted = extractFloodRings(grid, cols, rows, minTx, minTy, dTx, dTy, z, 100, 1.5e-7, 1e-13);
+    allFloodRings.push(...extracted);
+  }
+
+  let rings = allFloodRings;
+  if (!rings.length) {
+    rings = p.rings;
+  }
+
+  let area = 0;
+  for (const r of rings) area += Math.abs(ringArea(r));
+  const bbox = bboxOfRings(rings);
+  const entity = {
+    name: prefName,
+    display: prefName + " (海面+100m)",
+    rings,
+    bbox,
+    area: area > 0 ? area : p.area
+  };
+  state.flood100Cache.set(prefName, entity);
+  return entity;
+}
+
+async function ensureFloodJapanMap() {
+  if (state.floodJapanRings) return state.floodJapanRings;
+
+  // 見本（computeFloodPref）と同等の高精細解像度（ズームレベル8）で日本全体の100m等高線を解析
+  const z = 8;
+  const allFloodRings = [];
+  const prefEntries = Array.from(state.prefs.entries());
+
+  // 必要な全DEMタイルを重複なく事前収集して並列ロード
+  const neededTiles = new Set();
+  const prefGroups = [];
+
+  for (const [prefName, p] of prefEntries) {
+    const ringInfos = p.rings.map(r => ({ r, bb: bboxOfRings([r]), area: Math.abs(ringArea(r)) }));
+    const groups = [];
+    for (const item of ringInfos) {
+      if (item.area <= 0) continue;
+      let mergedGroup = null;
+      for (const g of groups) {
+        if (!(item.bb.maxX < g.bb.minX || item.bb.minX > g.bb.maxX || item.bb.maxY < g.bb.minY || item.bb.minY > g.bb.maxY)) {
+          mergedGroup = g;
+          break;
+        }
+      }
+      if (mergedGroup) {
+        mergedGroup.rings.push(item.r);
+        mergedGroup.bb.minX = Math.min(mergedGroup.bb.minX, item.bb.minX);
+        mergedGroup.bb.minY = Math.min(mergedGroup.bb.minY, item.bb.minY);
+        mergedGroup.bb.maxX = Math.max(mergedGroup.bb.maxX, item.bb.maxX);
+        mergedGroup.bb.maxY = Math.max(mergedGroup.bb.maxY, item.bb.maxY);
+      } else {
+        groups.push({ rings: [item.r], bb: { ...item.bb } });
+      }
+    }
+
+    for (const g of groups) {
+      const pad = 0.001;
+      const t0 = mercToTile(g.bb.minX - pad, g.bb.minY - pad, z);
+      const t1 = mercToTile(g.bb.maxX + pad, g.bb.maxY + pad, z);
+      const tx0 = Math.floor(t0.tx), ty0 = Math.floor(t0.ty);
+      const tx1 = Math.floor(t1.tx), ty1 = Math.floor(t1.ty);
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          neededTiles.add(`${tx},${ty}`);
+        }
+      }
+      prefGroups.push({ g, t0, t1 });
+    }
+  }
+
+  const tileEntries = Array.from(neededTiles).map(k => {
+    const [tx, ty] = k.split(",").map(Number);
+    return { k, tx, ty };
+  });
+
+  // 負荷分散しつつ全タイルを取得
+  const tileMap = new Map();
+  const BATCH = 24;
+  for (let i = 0; i < tileEntries.length; i += BATCH) {
+    const slice = tileEntries.slice(i, i + BATCH);
+    const results = await Promise.all(slice.map(e => loadDemTile(z, e.tx, e.ty)));
+    slice.forEach((e, idx) => tileMap.set(e.k, results[idx]));
+  }
+
+  const maxDim = 220;
+  for (const { g, t0, t1 } of prefGroups) {
+    const minTx = t0.tx, minTy = t0.ty;
+    const maxTx = t1.tx, maxTy = t1.ty;
+    const spanX = maxTx - minTx, spanY = maxTy - minTy;
+    if (spanX <= 0 || spanY <= 0) continue;
+
+    const idealCols = Math.ceil(spanX * 256) + 2;
+    const idealRows = Math.ceil(spanY * 256) + 2;
+    const scaleDown = Math.max(1, Math.max(idealCols, idealRows) / maxDim);
+    const cols = Math.max(6, Math.ceil(idealCols / scaleDown));
+    const rows = Math.max(6, Math.ceil(idealRows / scaleDown));
+    const dTx = spanX / (cols - 1);
+    const dTy = spanY / (rows - 1);
+
+    const grid = new Float32Array(cols * rows);
+    grid.fill(-9999);
+
+    for (let iy = 1; iy < rows - 1; iy++) {
+      const ty = minTy + iy * dTy;
+      const tileY = Math.floor(ty);
+      const py = Math.min(255, Math.max(0, Math.floor((ty - tileY) * 256)));
+      for (let ix = 1; ix < cols - 1; ix++) {
+        const tx = minTx + ix * dTx;
+        const m = tileToMerc(tx, ty, z);
+        if (m.mx < g.bb.minX || m.mx > g.bb.maxX || m.my < g.bb.minY || m.my > g.bb.maxY) continue;
+
+        let insideCount = 0;
+        for (const r of g.rings) {
+          if (pointInPoly(m.mx, m.my, r)) insideCount++;
+        }
+        if (insideCount % 2 === 0) continue;
+
+        const tileX = Math.floor(tx);
+        const tData = tileMap.get(`${tileX},${tileY}`);
+        if (!tData) continue;
+        const px = Math.min(255, Math.max(0, Math.floor((tx - tileX) * 256)));
+        grid[iy * cols + ix] = tData[py * 256 + px];
+      }
+    }
+
+    const extracted = extractFloodRings(grid, cols, rows, minTx, minTy, dTx, dTy, z, 100, 1.5e-7, 1e-13);
+    allFloodRings.push(...extracted);
+  }
+
+  state.floodJapanRings = allFloodRings;
+  viewDirty = true;
+  return state.floodJapanRings;
+}
+
+async function selectFloodPref(prefName) {
+  state.tab = "flood100";
+  state.currentPref = prefName;
+  state.currentMuni = null;
+  const sel = document.getElementById("prefSel");
+  if (sel) sel.value = prefName;
+  document.getElementById("muniSel").hidden = true;
+
+  if (state.flood100Cache.has(prefName) && state.floodJapanRings) {
+    setTarget(state.flood100Cache.get(prefName));
+    return;
+  }
+
+  const loadingMsg = !state.floodJapanRings
+    ? "日本全国の海面100m上昇・高精細地形データを解析中…<br><span style='font-size:11px;color:#64748b'>（初回のみ数秒かかります）</span>"
+    : prefName + " の海面100m上昇地形を解析中…";
+  showStageLoading(loadingMsg);
+  try {
+    const [entity] = await Promise.all([
+      computeFloodPref(prefName),
+      ensureFloodJapanMap()
+    ]);
+    hideStageLoading();
+    setTarget(entity);
+  } catch (e) {
+    console.warn("[flood100] failed:", e);
+    showStageError(
+      prefName + " の標高データを取得できませんでした。<br>" +
+      '<span style="font-size:11px;color:#94a3b8">' +
+      (e && e.message ? String(e.message).replace(/</g, "&lt;") : "原因不明") +
+      '</span>',
+      () => { selectFloodPref(prefName); }
+    );
+  }
+}
+
+/* =========================================================
+   見本パス生成
+   ========================================================= */
+function buildHintPath(){
+  const target = state.target;
+  if(!target) return null;
+  const key = target.display + "|" + W + "x" + H;
+  if(hintCache && hintCache.key === key) return hintCache;
+
+  const bb = target.bbox;
+  const w = Math.max(1e-9, bb.maxX - bb.minX);
+  const h = Math.max(1e-9, bb.maxY - bb.minY);
+  const pad = 46;
+  const s = Math.min((W - pad * 2) / w, (H - pad * 2) / h) * 0.82;
+  if(!isFinite(s) || s <= 0) return null;
+  const ox = W / 2 - (bb.minX + w / 2) * s;
+  const oy = H / 2 - (bb.minY + h / 2) * s;
+
+  const paths = getOuterBoundaryPath(target.rings, s, ox, oy);
+  hintCache = { key, fillPath: paths.fillPath, strokePath: paths.strokePath };
+  return hintCache;
+}
+
+/* =========================================================
+   ビュー変換・ズーム管理
+   ========================================================= */
+function updateZoomBadge() {
+  const badge = document.getElementById("zoomBadge");
+  if (!badge) return;
+  const z = (state.mode === "draw") ? state.drawZoom : state.zoom;
+  badge.textContent = Math.round(z * 100) + "%";
+}
+
+function getFitBBox(){
+  if(state.fitBBox) return state.fitBBox;
+  if(state.tab === "muni" && state.currentPref && state.prefs.has(state.currentPref)){
+    const bb = state.prefs.get(state.currentPref).bbox;
+    const pw = (bb.maxX - bb.minX) * 0.18 + 1e-6;
+    const ph = (bb.maxY - bb.minY) * 0.18 + 1e-6;
+    return {
+      minX: bb.minX - pw, maxX: bb.maxX + pw,
+      minY: bb.minY - ph, maxY: bb.maxY + ph
+    };
+  }
+  return state.mapBBox;
+}
+
+function computeBase(){
+  const bb = getFitBBox();
+  if(!bb) return;
+  const pad = 26;
+  const w = Math.max(1e-9, bb.maxX - bb.minX);
+  const h = Math.max(1e-9, bb.maxY - bb.minY);
+  let s = Math.min((W - pad * 2) / w, (H - pad * 2) / h);
+  if(!isFinite(s) || s <= 0) s = 1;
+  state.base = {
+    s,
+    ox: (W - w * s) / 2 - bb.minX * s,
+    oy: (H - h * s) / 2 - bb.minY * s
+  };
+}
+function recomputeView(){
+  const b = state.base, z = state.zoom;
+  state.view = {
+    s: b.s * z,
+    ox: (b.ox - W / 2) * z + W / 2 + state.pan.x,
+    oy: (b.oy - H / 2) * z + H / 2 + state.pan.y
+  };
+}
+function clampView(){
+  const bb = state.mapBBox;
+  if(!bb) return;
+  const m = 70;
+  const v = state.view;
+  const x0 = bb.minX * v.s + v.ox, x1 = bb.maxX * v.s + v.ox;
+  const y0 = bb.minY * v.s + v.oy, y1 = bb.maxY * v.s + v.oy;
+  let dx = 0, dy = 0;
+  if(x1 < m) dx = m - x1;
+  else if(x0 > W - m) dx = (W - m) - x0;
+  if(y1 < m) dy = m - y1;
+  else if(y0 > H - m) dy = (H - m) - y0;
+  if(dx || dy){ state.pan.x += dx; state.pan.y += dy; recomputeView(); }
+}
+function updateView(){
+  recomputeView();
+  clampView();
+  updateZoomBadge();
+  viewDirty = true;
+}
+function applyView(){
+  computeBase();
+  state.zoom = 1;
+  state.pan.x = 0;
+  state.pan.y = 0;
+  updateView();
+}
+function zoomAt(sx, sy, factor){
+  const nz = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom * factor));
+  if(Math.abs(nz - state.zoom) < 1e-6) return false;
+  const v = state.view;
+  const wx = (sx - v.ox) / v.s;
+  const wy = (sy - v.oy) / v.s;
+  state.zoom = nz;
+  updateView();
+  const v2 = state.view;
+  state.pan.x += sx - (wx * v2.s + v2.ox);
+  state.pan.y += sy - (wy * v2.s + v2.oy);
+  updateView();
+  return true;
+}
+
+/* =========================================================
+   オフスクリーン地図キャッシュ生成
+   ========================================================= */
+function buildMapCache(){
+  mapCache = document.createElement("canvas");
+  mapCache.width = Math.max(1, Math.round(W * DPR));
+  mapCache.height = Math.max(1, Math.round(H * DPR));
+  const g = mapCache.getContext("2d");
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  const v = state.view;
+  const path = new Path2D();
+  for(const pref of state.prefs.values()){
+    for(const ring of pref.rings){
+      if(ring.length < 3) continue;
+      path.moveTo(ring[0].x * v.s + v.ox, ring[0].y * v.s + v.oy);
+      for(let i = 1; i < ring.length; i++){
+        path.lineTo(ring[i].x * v.s + v.ox, ring[i].y * v.s + v.oy);
+      }
+      path.closePath();
+    }
+  }
+  if (state.tab === "flood100" && state.floodJapanRings) {
+    g.fillStyle = "rgba(186, 214, 240, 0.35)";
+    g.fill(path);
+    g.lineWidth = 1.4;
+    g.setLineDash([4, 4]);
+    g.strokeStyle = "#94b8db";
+    g.stroke(path);
+    g.setLineDash([]);
+
+    const fPath = new Path2D();
+    for (const ring of state.floodJapanRings) {
+      if (ring.length < 3) continue;
+      fPath.moveTo(ring[0].x * v.s + v.ox, ring[0].y * v.s + v.oy);
+      for (let i = 1; i < ring.length; i++) {
+        fPath.lineTo(ring[i].x * v.s + v.ox, ring[i].y * v.s + v.oy);
+      }
+      fPath.closePath();
+    }
+    g.lineJoin = "round";
+    g.lineWidth = 2.2;
+    g.strokeStyle = "#8aa8c7";
+    g.stroke(fPath);
+    g.fillStyle = "#d5e5f5";
+    g.fill(fPath);
+    return;
+  }
+
+  g.lineJoin = "round";
+  g.lineWidth = 2.6;
+  g.strokeStyle = "#a9bed6";
+  g.stroke(path);
+  g.fillStyle = "#dde9f6";
+  g.fill(path);
+
+  if(state.tab === "muni"){
+    g.lineWidth = 1.25;
+    g.strokeStyle = "#94b0cf";
+    g.stroke(path);
+  }
+}
+
+/* =========================================================
+   描画パイプライン
+   ========================================================= */
+function s2w(sx, sy){
+  return { x: (sx - state.view.ox) / state.view.s, y: (sy - state.view.oy) / state.view.s };
+}
+function scheduleRender(){
+  if(rafId) return;
+  rafId = requestAnimationFrame(() => { rafId = 0; render(); });
+}
+function render(){
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if(!state.loaded) return;
+  if(state.mode === "draw"){ renderBoard(); return; }
+  if(viewDirty){ buildMapCache(); viewDirty = false; }
+  if(mapCache) ctx.drawImage(mapCache, 0, 0, W, H);
+  if(state.mode === "result") renderTruth();
+  renderUserShape();
+}
+function drawBoardPoly(pts, alpha){
+  if(pts.length < 3) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for(let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(37,99,235," + alpha + ")";
+  ctx.fill();
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 2.4 / state.drawZoom;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+}
+function renderBoard(){
+  ctx.fillStyle = "#fbfdff";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(state.drawPan.x, state.drawPan.y);
+  ctx.scale(state.drawZoom, state.drawZoom);
+
+  // 背景グリッド線
+  const g = 44;
+  const x0 = Math.floor((-state.drawPan.x / state.drawZoom) / g) * g;
+  const y0 = Math.floor((-state.drawPan.y / state.drawZoom) / g) * g;
+  const x1 = x0 + W / state.drawZoom + g * 2;
+  const y1 = y0 + H / state.drawZoom + g * 2;
+
+  ctx.strokeStyle = "#eef3f9";
+  ctx.lineWidth = 1 / state.drawZoom;
+  ctx.beginPath();
+  for(let x = x0; x < x1; x += g){ ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+  for(let y = y0; y < y1; y += g){ ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+  ctx.stroke();
+
+  // 見本ガイド表示
+  if(state.showHint){
+    const hp = buildHintPath();
+    if(hp){
+      ctx.save();
+      ctx.fillStyle = "rgba(16,185,129,.10)";
+      ctx.fill(hp.fillPath);
+      
+      ctx.strokeStyle = "rgba(5,150,105,.60)";
+      ctx.lineWidth = 1.8 / state.drawZoom;
+      ctx.lineJoin = "round";
+      ctx.stroke(hp.strokePath);
+      
+      ctx.restore();
+    }
+  }
+
+  // 確定済みポリゴン（複数島対応）
+  for(const poly of state.polys) drawBoardPoly(poly.pts, 0.14);
+
+  // 現在描画中のストロークと始点スナップガイド
+  if(state.stroke && state.stroke.length > 0){
+    const pts = state.stroke;
+    const isClosing = nearStart(pts);
+
+    if(pts.length > 1){
+      if(isClosing){
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for(let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(37,99,235,.12)";
+        ctx.fill();
+      } else if(pts.length >= 4){
+        const f = pts[0], l = pts[pts.length - 1];
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(f.x, f.y);
+        ctx.setLineDash([5 / state.drawZoom, 5 / state.drawZoom]);
+        ctx.strokeStyle = "rgba(37,99,235,.35)";
+        ctx.lineWidth = 1.4 / state.drawZoom;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for(let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.6 / state.drawZoom;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    // 始点ターゲットマーカー（吸着インジケーター）
+    const startPt = pts[0];
+    const rOuter = (isClosing ? 12 : 7) / state.drawZoom;
+    ctx.beginPath();
+    ctx.arc(startPt.x, startPt.y, rOuter, 0, Math.PI * 2);
+    ctx.fillStyle = isClosing ? "rgba(16, 185, 129, 0.25)" : "rgba(37, 99, 235, 0.15)";
+    ctx.fill();
+    ctx.lineWidth = 1.8 / state.drawZoom;
+    ctx.strokeStyle = isClosing ? "#059669" : "#2563eb";
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function renderTruth(){
+  const target = state.target;
+  if(!target) return;
+  const v = state.view;
+  
+  const paths = getOuterBoundaryPath(target.rings, v.s, v.ox, v.oy);
+  
+  ctx.fillStyle = "rgba(16,185,129,.34)";
+  ctx.fill(paths.fillPath);
+  
+  ctx.strokeStyle = "#059669";
+  ctx.lineWidth = 2;
+  ctx.lineJoin = "round";
+  ctx.stroke(paths.strokePath);
+}
+function renderUserShape(){
+  const rings = userWorldRings();
+  if(!rings.length) return;
+  const v = state.view;
+  ctx.beginPath();
+  for(const ring of rings){
+    if(ring.length < 3) continue;
+    ctx.moveTo(ring[0].x * v.s + v.ox, ring[0].y * v.s + v.oy);
+    for(let i = 1; i < ring.length; i++){
+      ctx.lineTo(ring[i].x * v.s + v.ox, ring[i].y * v.s + v.oy);
+    }
+    ctx.closePath();
+  }
+  ctx.fillStyle = "rgba(239,68,68,.26)";
+  ctx.fill();
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+}
+
+/* =========================================================
+   採点アルゴリズム（地形60点 ＋ 位置40点 ＝ 100点）
+   ========================================================= */
+function unprojLon(x){ return x / DEG; }
+function unprojLat(y){ return (2 * Math.atan(Math.exp(-y)) - Math.PI / 2) / DEG; }
+function haversineKm(lat1, lon1, lat2, lon2){
+  const R = 6371;
+  const dLat = (lat2 - lat1) * DEG;
+  const dLon = (lon2 - lon1) * DEG;
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * DEG) * Math.cos(lat2 * DEG) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function ringsCentroid(rings){
+  let totalA = 0, sx = 0, sy = 0;
+  for(const r of rings){
+    if(!r || r.length < 3) continue;
+    const a = Math.abs(ringArea(r));
+    const c = ringCentroid(r);
+    totalA += a;
+    sx += c.x * a;
+    sy += c.y * a;
+  }
+  if(totalA > 0) return { x: sx / totalA, y: sy / totalA };
+  let px = 0, py = 0, cnt = 0;
+  for(const r of rings){
+    for(const p of r){ px += p.x; py += p.y; cnt++; }
+  }
+  return cnt ? { x: px / cnt, y: py / cnt } : { x: 0, y: 0 };
+}
+
+let _iouCanvas = null;
+function rasterMask(rings, cw, ch, scale, ox, oy){
+  if(!_iouCanvas) _iouCanvas = document.createElement("canvas");
+  _iouCanvas.width = cw; _iouCanvas.height = ch;
+  const g = _iouCanvas.getContext("2d", { willReadFrequently: true });
+  g.clearRect(0, 0, cw, ch);
+  g.fillStyle = "#000";
+  g.beginPath();
+  for(const ring of rings){
+    if(ring.length < 3) continue;
+    g.moveTo(ring[0].x * scale + ox, ring[0].y * scale + oy);
+    for(let i = 1; i < ring.length; i++){
+      g.lineTo(ring[i].x * scale + ox, ring[i].y * scale + oy);
+    }
+    g.closePath();
+  }
+  g.fill();
+  return g.getImageData(0, 0, cw, ch).data;
+}
+function rasterIoU(refRings, userRings){
+  const RES = 400;
+  const bb = bboxOfRings(refRings.concat(userRings));
+  const w = bb.maxX - bb.minX, h = bb.maxY - bb.minY;
+  if(!(w > 0) || !(h > 0)) return 0;
+  const aspect = w / h;
+  let cw, ch;
+  if(aspect >= 1){ cw = RES; ch = Math.max(1, Math.round(RES / aspect)); }
+  else          { ch = RES; cw = Math.max(1, Math.round(RES * aspect)); }
+  const pad = 4;
+  const scale = Math.min((cw - pad*2) / w, (ch - pad*2) / h);
+  const ox = pad - bb.minX * scale;
+  const oy = pad - bb.minY * scale;
+  const a = rasterMask(refRings, cw, ch, scale, ox, oy);
+  const b = rasterMask(userRings, cw, ch, scale, ox, oy);
+  let inter = 0, uni = 0;
+  for(let i = 3; i < a.length; i += 4){
+    const fa = a[i] > 127, fb = b[i] > 127;
+    if(fa && fb) inter++;
+    if(fa || fb) uni++;
+  }
+  return uni ? inter / uni : 0;
+}
+
+function sampleBoundaryPoints(rings, targetCount){
+  let total = 0;
+  for(const r of rings) total += r.length;
+  if(total === 0) return [];
+  if(total <= targetCount){
+    const out = [];
+    for(const r of rings) for(const p of r) out.push(p);
+    return out;
+  }
+  const stride = total / targetCount;
+  const out = [];
+  let nextAt = 0, idx = 0;
+  for(const r of rings){
+    for(const p of r){
+      if(idx >= nextAt){ out.push(p); nextAt += stride; }
+      idx++;
+    }
+  }
+  return out;
+}
+
+function boundaryDistanceKm(refRings, userRings){
+  const N = 200;
+  const ref = sampleBoundaryPoints(refRings, N);
+  const usr = sampleBoundaryPoints(userRings, N);
+  if(!ref.length || !usr.length) return { meanKm: 999, maxKm: 999 };
+
+  function distStats(from, to){
+    let sum = 0, cnt = 0, maxD2 = 0;
+    for(const a of from){
+      let minD2 = Infinity;
+      for(const b of to){
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d2 = dx*dx + dy*dy;
+        if(d2 < minD2) minD2 = d2;
+      }
+      sum += Math.sqrt(minD2); cnt++;
+      if(minD2 > maxD2) maxD2 = minD2;
+    }
+    return { mean: sum / cnt, max: Math.sqrt(maxD2) };
+  }
+
+  const s1 = distStats(ref, usr);
+  const s2 = distStats(usr, ref);
+  const meanMerc = (s1.mean + s2.mean) / 2;
+  const maxMerc = Math.max(s1.max, s2.max);
+
+  const bb = bboxOfRings(refRings);
+  const latMid = unprojLat((bb.minY + bb.maxY) / 2) * DEG;
+  const kmPerMerc = 6371 * Math.cos(latMid);
+  return { meanKm: meanMerc * kmPerMerc, maxKm: maxMerc * kmPerMerc };
+}
+
+function bboxDiagKm(rings){
+  const bb = bboxOfRings(rings);
+  const latMid = unprojLat((bb.minY + bb.maxY) / 2) * DEG;
+  const k = 6371 * Math.cos(latMid);
+  return Math.hypot((bb.maxX - bb.minX) * k, (bb.maxY - bb.minY) * k);
+}
+
+function convexHull(points) {
+  if (points.length <= 1) return points;
+  const sorted = [...points].sort((a, b) => a.x !== b.x ? a.x - b.x : a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [];
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+function getSolidity(rings) {
+  const allPts = [];
+  for (const r of rings) for (const p of r) allPts.push(p);
+  if (allPts.length < 3) return 1;
+  const hull = convexHull(allPts);
+  if (hull.length < 3) return 1;
+  let area = 0;
+  for (const r of rings) area += Math.abs(ringArea(r));
+  const hullArea = Math.abs(ringArea(hull));
+  return hullArea > 0 ? area / hullArea : 1;
+}
+
+function computeScore100(refRings, userRings){
+  const iou = rasterIoU(refRings, userRings);
+  const { meanKm, maxKm } = boundaryDistanceKm(refRings, userRings);
+  const diagKm = bboxDiagKm(refRings);
+
+  const iouScore = iou < 0.7 ? 0 : 30 * Math.pow((iou - 0.7) / 0.3, 1.2);
+
+  const meanTol = Math.max(1.0, diagKm * 0.02);
+  const maxTol  = Math.max(5.0, diagKm * 0.10);
+  const meanPenalty = Math.exp(-meanKm / meanTol);
+  const maxPenalty  = Math.exp(-maxKm / maxTol);
+  const bdScore = 20 * (meanPenalty * 0.7 + maxPenalty * 0.3);
+
+  const refSolidity = getSolidity(refRings);
+  const usrSolidity = getSolidity(userRings);
+  const solDiff = Math.abs(usrSolidity - refSolidity);
+  const solScore = Math.max(0, 10 - solDiff * 40);
+
+  const shape = Math.max(0, Math.round(iouScore + bdScore + solScore));
+
+  const rc = ringsCentroid(refRings);
+  const uc = ringsCentroid(userRings);
+  const distKm = haversineKm(
+    unprojLat(rc.y), unprojLon(rc.x),
+    unprojLat(uc.y), unprojLon(uc.x)
+  );
+  const posTol = Math.max(1.0, diagKm * 0.05);
+  const pos = Math.round(40 * Math.max(0, 1 - distKm / posTol));
+
+  const total = Math.min(100, Math.max(0, shape + pos));
+
+  return {
+    total, shape, pos,
+    iou: Number(iou.toFixed(3)),
+    meanKm: Number(meanKm.toFixed(2)),
+    maxKm: Number(maxKm.toFixed(2)),
+    distKm: Number(distKm.toFixed(2)),
+    solidity: Number(usrSolidity.toFixed(2)),
+    refSolidity: Number(refSolidity.toFixed(2))
+  };
+}
+
+/* =========================================================
+   ランク判定＆スタイル適用
+   ========================================================= */
+function getRank(score) {
+  if (score >= 80) return "S";
+  if (score >= 60) return "A";
+  if (score >= 40) return "B";
+  if (score >= 20) return "C";
+  return "F";
+}
+
+function getChallengeRank(score) {
+  if (score >= 400) return "S";
+  if (score >= 300) return "A";
+  if (score >= 200) return "B";
+  if (score >= 100) return "C";
+  return "F";
+}
+
+function applyRankStyle(el, rank) {
+  el.textContent = rank;
+  el.classList.remove("rank-S", "rank-A", "rank-B", "rank-C", "rank-F");
+  el.classList.add("rank-" + rank);
+}
+
+/* =========================================================
+   ヘッダー制御
+   ========================================================= */
+function setHeaderDisabled(disabled) {
+  ["prefSel", "muniSel", "btnHint", "btnRandom"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+  });
+  document.querySelectorAll("#tabs .tab").forEach(b => {
+    b.disabled = disabled;
+  });
+}
+
+/* =========================================================
+   ゲーム進行フロー
+   ========================================================= */
+function setTarget(entity){
+  state.target = entity;
+  state.mode = "draw";
+  state.polys = [];
+  state.stroke = null;
+  state.drawZoom = 1;
+  state.drawPan = { x: 0, y: 0 };
+  state.scale = 1;
+  state.rotation = 0;
+  state.placed = { x: 0, y: 0 };
+  state.score = 0;
+  state.scoreDetail = { shape: 0, pos: 0, iou: 0, meanKm: 0, maxKm: 0, distKm: 0, solidity: 0, refSolidity: 0 };
+  state.fitBBox = null;
+  state.resultLocked = false;
+  gesture = null;
+  pointers.clear();
+  applyView();
+  updateUI();
+  scheduleRender();
+}
+
+function randomPrefName(){
+  const names = Array.from(state.prefs.keys());
+  if(!names.length) return null;
+  if(names.length <= 1) return names[0];
+  let n;
+  do { n = names[Math.floor(Math.random() * names.length)]; } while(n === state.currentPref);
+  return n;
+}
+
+function selectPref(prefName){
+  state.tab = "pref";
+  state.currentPref = prefName;
+  state.currentMuni = null;
+  const sel = document.getElementById("prefSel");
+  if(sel) sel.value = prefName;
+  const p = state.prefs.get(prefName);
+  if(!p) return;
+  setTarget({ name: p.name, display: p.name, rings: p.rings, bbox: p.bbox, area: p.area });
+}
+
+function selectMuniTarget(prefName, muniKey){
+  const munis = state.muniCache.get(prefName);
+  if(!munis) return;
+  const m = munis.get(muniKey);
+  if(!m) return;
+  state.currentPref = prefName;
+  state.currentMuni = muniKey;
+  const sel = document.getElementById("prefSel");
+  if(sel) sel.value = prefName;
+  const msel = document.getElementById("muniSel");
+  if(msel) msel.value = muniKey;
+  setTarget({ name: m.display, display: prefName + " " + m.display, rings: m.rings, bbox: m.bbox, area: m.area });
+}
+
+function populateMuniSelect(munis){
+  const sel = document.getElementById("muniSel");
+  sel.innerHTML = "";
+  const arr = Array.from(munis.entries())
+    .sort((a, b) => String(a[1].code).localeCompare(String(b[1].code)));
+  for(const [key, m] of arr){
+    const o = document.createElement("option");
+    o.value = key;
+    o.textContent = m.display;
+    sel.appendChild(o);
+  }
+}
+
+async function enterMuniMode(prefName, forceRandomMuni){
+  state.tab = "muni";
+  const targetPref = prefName || state.currentPref || randomPrefName();
+  if(!targetPref) return;
+
+  state.currentPref = targetPref;
+  const sel = document.getElementById("prefSel");
+  if(sel) sel.value = targetPref;
+  document.getElementById("muniSel").hidden = false;
+
+  if(state.muniCache.has(targetPref)){
+    const munis = state.muniCache.get(targetPref);
+    if(munis && munis.size){
+      populateMuniSelect(munis);
+      const keys = Array.from(munis.keys());
+      const key = (!forceRandomMuni && state.currentMuni && munis.has(state.currentMuni))
+        ? state.currentMuni
+        : keys[Math.floor(Math.random() * keys.length)];
+      selectMuniTarget(targetPref, key);
+      return;
+    }
+  }
+
+  showStageLoading(targetPref + " の市区町村データを読み込み中…");
+  try{
+    const munis = await loadMunicipalityData(targetPref);
+    hideStageLoading();
+    populateMuniSelect(munis);
+    const keys = Array.from(munis.keys());
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    selectMuniTarget(targetPref, key);
+  }catch(e){
+    console.warn("[muni] load failed:", e);
+    showStageError(
+      targetPref + " の市区町村データを取得できませんでした。<br>" +
+      '<span style="font-size:11px;color:#94a3b8">' +
+      (e && e.message ? String(e.message).replace(/</g, "&lt;") : "原因不明") +
+      '</span>',
+      () => { enterMuniMode(targetPref, forceRandomMuni); }
+    );
+  }
+}
+
+async function pickRandomMuniAcrossJapan(){
+  const nextPref = randomPrefName() || state.currentPref;
+  await enterMuniMode(nextPref, true);
+}
+
+async function switchTab(tab){
+  if (state.challenge.active) return;
+  if(tab === state.tab){
+    if(tab === "pref") selectPref(randomPrefName() || state.currentPref);
+    else if (tab === "merge") selectMergePref(randomPrefName() || state.currentPref);
+    else if (tab === "flood100") await selectFloodPref(randomPrefName() || state.currentPref);
+    else await pickRandomMuniAcrossJapan();
+    return;
+  }
+  state.fitBBox = null;
+  gesture = null;
+  pointers.clear();
+  viewDirty = true;
+
+  if(tab === "pref"){
+    document.getElementById("muniSel").hidden = true;
+    const pref = state.currentPref && state.prefs.has(state.currentPref)
+      ? state.currentPref : randomPrefName();
+    if(pref) selectPref(pref);
+  } else if (tab === "merge") {
+    document.getElementById("muniSel").hidden = true;
+    const pref = state.currentPref && state.prefs.has(state.currentPref)
+      ? state.currentPref : randomPrefName();
+    if (pref) selectMergePref(pref);
+  } else if (tab === "flood100") {
+    document.getElementById("muniSel").hidden = true;
+    const pref = state.currentPref && state.prefs.has(state.currentPref)
+      ? state.currentPref : randomPrefName();
+    if (pref) await selectFloodPref(pref);
+  } else {
+    await enterMuniMode(state.currentPref, false);
+  }
+  updateUI();
+}
+
+function getInitialPlacementCenter(){
+  if(state.tab === "muni" && state.currentPref && state.prefs.has(state.currentPref)){
+    const pb = state.prefs.get(state.currentPref).bbox;
+    return { x: (pb.minX + pb.maxX) / 2, y: (pb.minY + pb.maxY) / 2 };
+  }
+  if(state.mapBBox){
+    const b = state.mapBBox;
+    return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+  }
+  return null;
+}
+
+function goPlace(){
+  const comb = combinedShape();
+  if(!comb) return;
+  const target = state.target;
+  if(!target) return;
+  const s = Math.sqrt(target.area / comb.area);
+  state.scale = (isFinite(s) && s > 0) ? s : 1;
+  state.rotation = 0;
+
+  const center = getInitialPlacementCenter();
+  if(!center) return;
+  state.placed = center;
+
+  state.mode = "place";
+  state.zoom = 1;
+  state.pan.x = 0;
+  state.pan.y = 0;
+  updateView();
+  updateUI();
+  scheduleRender();
+}
+
+function grade(){
+  const target = state.target;
+  const rings = userWorldRings();
+  if(!target || !rings.length) return;
+
+  const res = computeScore100(target.rings, rings);
+
+  state.score = res.total;
+  state.scoreDetail = {
+    shape: res.shape, pos: res.pos,
+    iou: res.iou, meanKm: res.meanKm, maxKm: res.maxKm, distKm: res.distKm,
+    solidity: res.solidity, refSolidity: res.refSolidity
+  };
+  state.mode = "result";
+
+  if (state.challenge.active) {
+    state.challenge.scores.push({
+      total: res.total,
+      shape: res.shape,
+      pos: res.pos,
+      iou: res.iou,
+      meanKm: res.meanKm,
+      maxKm: res.maxKm,
+      distKm: res.distKm,
+      name: state.target.display
+    });
+  }
+
+  const pb = target.bbox;
+  const ub = bboxOfRings(rings);
+  const bb = {
+    minX: Math.min(pb.minX, ub.minX),
+    minY: Math.min(pb.minY, ub.minY),
+    maxX: Math.max(pb.maxX, ub.maxX),
+    maxY: Math.max(pb.maxY, ub.maxY)
+  };
+  const pw = (bb.maxX - bb.minX) * 0.14 + 1e-6;
+  const ph = (bb.maxY - bb.minY) * 0.14 + 1e-6;
+  bb.minX -= pw; bb.maxX += pw; bb.minY -= ph; bb.maxY += ph;
+  state.fitBBox = bb;
+
+  applyView();
+  
+  state.resultLocked = true;
+  updateUI();
+  scheduleRender();
+
+  setTimeout(() => {
+    state.resultLocked = false;
+    updateUI();
+  }, 850);
+}
+
+/* =========================================================
+   課題モード（5問連続チャレンジ）
+   ========================================================= */
+async function startChallenge(type) {
+  document.getElementById("opening").hidden = true;
+  document.getElementById("challengeResultOverlay").hidden = true;
+  document.getElementById("resultOverlay").hidden = true;
+  
+  state.challenge.active = true;
+  state.challenge.type = type;
+  state.challenge.currentIndex = 0;
+  state.challenge.scores = [];
+  state.challenge.questions = [];
+  
+  state.showHint = false;
+  setHeaderDisabled(true);
+  
+  if (type === "pref" || type === "merge") {
+    const keys = Array.from(state.prefs.keys());
+    for (let i = keys.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+    }
+    const selected = keys.slice(0, 5);
+    for (const key of selected) {
+      const p = state.prefs.get(key);
+      if (type === "pref") {
+        state.challenge.questions.push({
+          name: p.name, display: p.name, rings: p.rings, bbox: p.bbox, area: p.area
+        });
+      } else {
+        let merged;
+        if (state.mergeCache.has(key)) {
+          merged = state.mergeCache.get(key);
+        } else {
+          const neighbors = findNeighbors(key);
+          const allRings = [...p.rings];
+          for (const n of neighbors) allRings.push(...n.rings);
+          const bbox = bboxOfRings(allRings);
+          let area = 0;
+          for (const r of allRings) area += Math.abs(ringArea(r));
+          merged = {
+            name: p.name,
+            display: p.name + " (+周辺)",
+            rings: allRings,
+            bbox: bbox,
+            area: area
+          };
+          state.mergeCache.set(key, merged);
+        }
+        state.challenge.questions.push(merged);
+      }
+    }
+    loadChallengeQuestion(0);
+  } else if (type === "flood100") {
+    showStageLoading("海面100m上昇の課題データを準備中…");
+    try {
+      const keys = Array.from(state.prefs.keys());
+      for (let i = keys.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [keys[i], keys[j]] = [keys[j], keys[i]];
+      }
+      const selected = keys.slice(0, 5);
+      await ensureFloodJapanMap();
+      for (const key of selected) {
+        const entity = await computeFloodPref(key);
+        state.challenge.questions.push(entity);
+      }
+      hideStageLoading();
+      loadChallengeQuestion(0);
+    } catch (e) {
+      hideStageLoading();
+      showStageError("課題データの読み込みに失敗しました", () => startChallenge(type));
+    }
+  } else if (type === "muni") {
+    showStageLoading("課題データを準備中…");
+    try {
+      const prefKeys = Array.from(state.prefs.keys());
+      for (let i = 0; i < 5; i++) {
+        let prefName = prefKeys[Math.floor(Math.random() * prefKeys.length)];
+        let munis = await loadMunicipalityData(prefName);
+        const muniKeys = Array.from(munis.keys());
+        let muniKey = muniKeys[Math.floor(Math.random() * muniKeys.length)];
+        let m = munis.get(muniKey);
+        state.challenge.questions.push({
+          name: m.display,
+          display: prefName + " " + m.display,
+          rings: m.rings,
+          bbox: m.bbox,
+          area: m.area
+        });
+      }
+      hideStageLoading();
+      loadChallengeQuestion(0);
+    } catch (e) {
+      hideStageLoading();
+      showStageError("課題データの読み込みに失敗しました", () => startChallenge(type));
+    }
+  }
+}
+
+function loadChallengeQuestion(index) {
+  state.challenge.currentIndex = index;
+  const q = state.challenge.questions[index];
+  if (!q) return;
+  state.tab = state.challenge.type;
+  document.getElementById("muniSel").hidden = state.tab !== "muni";
+  setTarget(q);
+}
+
+function showChallengeResult() {
+  state.mode = "challengeResult";
+  state.resultLocked = false;
+  
+  document.getElementById("resultOverlay").hidden = true;
+  document.getElementById("challengeResultOverlay").hidden = false;
+  
+  const scores = state.challenge.scores;
+  const total = scores.reduce((sum, s) => sum + s.total, 0);
+  const shapeTotal = scores.reduce((sum, s) => sum + s.shape, 0);
+  const posTotal = scores.reduce((sum, s) => sum + s.pos, 0);
+  const rank = getChallengeRank(total);
+  
+  document.getElementById("challengeTotalScore").textContent = total;
+  applyRankStyle(document.getElementById("challengeRank"), rank);
+  document.getElementById("challengeShapeTotal").textContent = shapeTotal;
+  document.getElementById("challengePosTotal").textContent = posTotal;
+  
+  const listEl = document.getElementById("challengeQuestionsList");
+  listEl.innerHTML = "";
+  scores.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "challenge-q-row";
+    row.innerHTML = `
+      <span class="q-name">${i+1}. ${s.name}</span>
+      <span class="q-score">${s.total}点 <small>(地形${s.shape} / 位置${s.pos})</small></span>
+    `;
+    listEl.appendChild(row);
+  });
+  
+  updateUI();
+  scheduleRender();
+}
+
+function copyChallengeSummary() {
+  const scores = state.challenge.scores;
+  const total = scores.reduce((sum, s) => sum + s.total, 0);
+  const rank = getChallengeRank(total);
+  const typeLabel = { pref: "都道府県境", merge: "周辺併合", muni: "市区町村境", flood100: "海面100m上昇" }[state.challenge.type] || "";
+  
+  const lines = [
+    `🗾 県境あてチャレンジ【${typeLabel}】`,
+    `総合スコア：${total} / 500点（ランク ${rank}）`,
+    ...scores.map((s, i) => `${i + 1}. ${s.name}: ${s.total}点`)
+  ];
+  const text = lines.join("\n");
+
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    showToast("結果をクリップボードにコピーしました！");
+  } catch (e) {
+    showToast("コピーに失敗しました");
+  } finally {
+    document.body.removeChild(ta);
+  }
+}
+
+function returnToOpening() {
+  state.challenge.active = false;
+  state.mode = "draw";
+  state.polys = [];
+  state.stroke = null;
+  state.target = null;
+  state.fitBBox = null;
+  state.resultLocked = false;
+  
+  setHeaderDisabled(false);
+  
+  document.getElementById("challengeResultOverlay").hidden = true;
+  document.getElementById("resultOverlay").hidden = true;
+  document.getElementById("opening").hidden = false;
+  document.getElementById("openingMain").hidden = false;
+  document.getElementById("openingChallenge").hidden = true;
+  
+  state.tab = "pref";
+  document.getElementById("muniSel").hidden = true;
+  updateUI();
+  scheduleRender();
+}
+
+/* =========================================================
+   UI状態同期
+   ========================================================= */
+function updateUI(){
+  const m = state.mode;
+  const el = id => document.getElementById(id);
+  const hasPoly = state.polys.length > 0;
+
+  if (m === "challengeResult") {
+    ["btnUndo","btnClear","btnPlace","btnBack","btnGrade","btnNext"].forEach(id => el(id).hidden = true);
+    el("shapeCtl").hidden = true;
+    el("legend").hidden = true;
+    el("hint").hidden = true;
+    el("resultOverlay").hidden = true;
+    return;
+  }
+
+  el("btnUndo").hidden = m !== "draw";
+  el("btnUndo").disabled = !hasPoly;
+  el("btnClear").hidden = m !== "draw";
+  el("btnClear").disabled = !hasPoly;
+  el("btnPlace").hidden = m !== "draw";
+  el("btnPlace").disabled = !hasPoly;
+  el("btnBack").hidden = m !== "place";
+  el("btnGrade").hidden = m !== "place";
+  el("btnNext").hidden = m !== "result";
+  
+  if (m === "result") {
+    el("btnNext").disabled = state.resultLocked;
+  } else {
+    el("btnNext").disabled = false;
+  }
+
+  el("shapeCtl").hidden = m !== "place";
+  el("legend").hidden = m !== "result";
+  el("hint").hidden = m === "result";
+  el("resultOverlay").hidden = m !== "result";
+
+  for(const b of document.querySelectorAll(".tab")){
+    b.classList.toggle("active", b.dataset.tab === state.tab);
+  }
+
+  const targetLabel = state.challenge.active
+    ? `課題 ${state.challenge.currentIndex + 1}/5`
+    : (state.tab === "muni" ? "市区町村" : state.tab === "merge" ? "周辺併合" : state.tab === "flood100" ? "海面+100m" : "都道府県");
+  el("target").innerHTML = state.target
+    ? "<small>" + targetLabel + "</small>" + state.target.display
+    : "";
+
+  if (m === "result") {
+    if (state.challenge.active) {
+      const n = state.challenge.currentIndex + 1;
+      el("btnNext").textContent = (n < 5) ? `次の問題へ (${n}/5)` : "総合リザルトへ";
+    } else {
+      el("btnNext").textContent = state.tab === "muni" ? "次の市区町村 →" : "次の都道府県 →";
+    }
+  }
+
+  el("zoomCtl").hidden = false;
+  updateZoomBadge();
+  CV.style.cursor = (m === "draw") ? "crosshair" : "grab";
+
+  const hintBtn = el("btnHint");
+  hintBtn.setAttribute("aria-pressed", state.showHint ? "true" : "false");
+  hintBtn.textContent = state.showHint ? "見本 ON" : "見本 OFF";
+
+  const hint = el("hint");
+  if(m === "draw"){
+    if(state.polys.length){
+      hint.textContent = `描画済み（${state.polys.length}パーツ）／離島も描き足せます`;
+    } else if(state.showHint){
+      hint.textContent = "見本をなぞって線を引き、始点の丸に戻ると閉じます";
+    } else {
+      hint.textContent = (state.target ? state.target.display : "") + " の輪郭を描いて、始点に戻ると閉じます";
+    }
+  } else if(m === "place"){
+    hint.textContent = "赤い形をドラッグで移動 ／ 左上で大きさ・角度を微調整";
+  } else if(m === "result"){
+    const pct = Math.round(state.score);
+    const d = state.scoreDetail;
+    const rank = getRank(pct);
+    
+    document.getElementById("resTotal").textContent = pct;
+    applyRankStyle(document.getElementById("resRank"), rank);
+    document.getElementById("resShapeScore").textContent = d.shape;
+    document.getElementById("resPosScore").textContent = d.pos;
+    document.getElementById("resShapeDetail").innerHTML =
+      "重なり" + (d.iou * 100).toFixed(1) + "% / 平均誤差" + d.meanKm.toFixed(1) + "km・最大" + d.maxKm.toFixed(1) + "km";
+    document.getElementById("resPosDetail").textContent = d.distKm.toFixed(2) + "km差";
+  }
+}
+
+/* =========================================================
+   ポインター・タッチ入力処理
+   ========================================================= */
+function canvasPos(e){
+  const r = CV.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function startPinch(){
+  const pts = Array.from(pointers.values());
+  if(pts.length < 2) return;
+  const a = pts[0], b = pts[1];
+  gesture = {
+    type: "pinch",
+    dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+    mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  };
+  CV.style.cursor = "grabbing";
+}
+function onDown(e){
+  if(!state.loaded) return;
+  if(!document.getElementById("stageLoading").hidden) return;
+  const p = canvasPos(e);
+  pointers.set(e.pointerId, p);
+
+  if(state.mode === "draw"){
+    e.preventDefault();
+    try{ CV.setPointerCapture(e.pointerId); }catch(_){}
+    if(e.pointerType === "mouse" && e.button !== 0){
+      state.stroke = null;
+      gesture = { type: "drawPan", sx: p.x, sy: p.y, panX: state.drawPan.x, panY: state.drawPan.y };
+      CV.style.cursor = "grabbing";
+      return;
+    }
+    if(pointers.size === 2){
+      state.stroke = null;
+      startPinch();
+      return;
+    }
+    if(pointers.size > 2) return;
+    state.stroke = [s2b(p.x, p.y)];
+    updateUI();
+    scheduleRender();
+    return;
+  }
+
+  if(e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  try{ CV.setPointerCapture(e.pointerId); }catch(_){}
+  if(pointers.size === 2){ startPinch(); return; }
+  if(pointers.size > 2) return;
+
+  if(state.mode === "place"){
+    if(pointInUserShape(p.x, p.y)){
+      const w = s2w(p.x, p.y);
+      gesture = { type: "shape", dx: state.placed.x - w.x, dy: state.placed.y - w.y };
+      CV.style.cursor = "grabbing";
+      return;
+    }
+  }
+  gesture = { type: "pan", sx: p.x, sy: p.y, panX: state.pan.x, panY: state.pan.y };
+  CV.style.cursor = "grabbing";
+}
+function onMove(e){
+  if(!state.loaded) return;
+  if(pointers.has(e.pointerId)) pointers.set(e.pointerId, canvasPos(e));
+  const p = canvasPos(e);
+
+  if(state.mode === "draw"){
+    if(gesture && gesture.type === "pinch"){
+      e.preventDefault();
+      const pts = Array.from(pointers.values());
+      if(pts.length < 2) return;
+      const a = pts[0], b = pts[1];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      state.drawPan.x += mid.x - gesture.mid.x;
+      state.drawPan.y += mid.y - gesture.mid.y;
+      const factor = dist / (gesture.dist || 1);
+      if(Math.abs(factor - 1) > 1e-4) zoomDrawAt(mid.x, mid.y, factor);
+      gesture.dist = dist;
+      gesture.mid = mid;
+      scheduleRender();
+      return;
+    }
+    if(gesture && gesture.type === "drawPan"){
+      e.preventDefault();
+      state.drawPan.x = gesture.panX + (p.x - gesture.sx);
+      state.drawPan.y = gesture.panY + (p.y - gesture.sy);
+      scheduleRender();
+      return;
+    }
+    if(state.stroke && pointers.size === 1){
+      e.preventDefault();
+      const bp = s2b(p.x, p.y);
+      const last = state.stroke[state.stroke.length - 1];
+      const dx = (bp.x - last.x) * state.drawZoom, dy = (bp.y - last.y) * state.drawZoom;
+      if(dx * dx + dy * dy >= 4){
+        state.stroke.push(bp);
+        scheduleRender();
+      }
+    }
+    return;
+  }
+
+  if(!gesture) return;
+  e.preventDefault();
+
+  if(gesture.type === "pinch"){
+    const pts = Array.from(pointers.values());
+    if(pts.length < 2) return;
+    const a = pts[0], b = pts[1];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    state.pan.x += mid.x - gesture.mid.x;
+    state.pan.y += mid.y - gesture.mid.y;
+    updateView();
+    const factor = dist / (gesture.dist || 1);
+    if(Math.abs(factor - 1) > 1e-4) zoomAt(mid.x, mid.y, factor);
+    gesture.dist = dist;
+    gesture.mid = mid;
+    scheduleRender();
+    return;
+  }
+
+  if(gesture.type === "pan"){
+    state.pan.x = gesture.panX + (p.x - gesture.sx);
+    state.pan.y = gesture.panY + (p.y - gesture.sy);
+    updateView();
+    scheduleRender();
+    return;
+  }
+
+  if(gesture.type === "shape"){
+    const w = s2w(p.x, p.y);
+    state.placed.x = w.x + gesture.dx;
+    state.placed.y = w.y + gesture.dy;
+    scheduleRender();
+  }
+}
+function onUp(e){
+  if(!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+
+  if(state.mode === "draw"){
+    if(state.stroke) finishStroke();
+    if(pointers.size === 0){
+      gesture = null;
+      CV.style.cursor = "crosshair";
+    }
+    return;
+  }
+
+  if(pointers.size === 0){
+    gesture = null;
+    CV.style.cursor = "grab";
+  } else if(pointers.size === 1){
+    const p = Array.from(pointers.values())[0];
+    gesture = { type: "pan", sx: p.x, sy: p.y, panX: state.pan.x, panY: state.pan.y };
+    CV.style.cursor = "grabbing";
+  } else {
+    startPinch();
+  }
+}
+function finishStroke(){
+  const pts = state.stroke;
+  state.stroke = null;
+  if(!pts || pts.length < MIN_POLY_PTS){ scheduleRender(); updateUI(); return; }
+  const area = Math.abs(ringArea(pts));
+  if(area * state.drawZoom * state.drawZoom < MIN_POLY_AREA){ scheduleRender(); updateUI(); return; }
+  state.polys.push({ pts, area, centroid: ringCentroid(pts) });
+  updateUI();
+  scheduleRender();
+}
+
+/* =========================================================
+   イベントリスナー登録
+   ========================================================= */
+CV.addEventListener("pointerdown", onDown);
+CV.addEventListener("pointermove", onMove);
+CV.addEventListener("pointerup", onUp);
+CV.addEventListener("pointercancel", onUp);
+CV.addEventListener("contextmenu", e => { if(state.mode === "draw") e.preventDefault(); });
+window.addEventListener("pointerup", onUp);
+window.addEventListener("pointercancel", onUp);
+
+CV.addEventListener("wheel", e => {
+  if(!state.loaded) return;
+  e.preventDefault();
+  const p = canvasPos(e);
+  const dy = (e.deltaMode === 1) ? e.deltaY * 16 : e.deltaY;
+  const factor = Math.exp(-dy * 0.0018);
+  if(state.mode === "draw"){
+    if(zoomDrawAt(p.x, p.y, factor)) scheduleRender();
+  } else {
+    if(zoomAt(p.x, p.y, factor)) scheduleRender();
+  }
+}, { passive: false });
+
+function zoomCenter(factor){
+  if(state.mode === "draw"){
+    if(zoomDrawAt(W / 2, H / 2, factor)) scheduleRender();
+  } else {
+    if(zoomAt(W / 2, H / 2, factor)) scheduleRender();
+  }
+}
+document.getElementById("zIn").addEventListener("click", () => zoomCenter(1.4));
+document.getElementById("zOut").addEventListener("click", () => zoomCenter(1 / 1.4));
+document.getElementById("zReset").addEventListener("click", () => {
+  if(state.mode === "draw"){
+    state.drawZoom = 1;
+    state.drawPan = { x: 0, y: 0 };
+    updateZoomBadge();
+    scheduleRender();
+    return;
+  }
+  state.zoom = 1;
+  state.pan.x = 0;
+  state.pan.y = 0;
+  updateView();
+  scheduleRender();
+});
+
+document.getElementById("sUp").addEventListener("click", () => {
+  if(state.mode !== "place") return;
+  state.scale *= 1.08;
+  scheduleRender();
+});
+document.getElementById("sDown").addEventListener("click", () => {
+  if(state.mode !== "place") return;
+  state.scale *= (1 / 1.08);
+  scheduleRender();
+});
+document.getElementById("rLeft").addEventListener("click", () => {
+  if(state.mode !== "place") return;
+  state.rotation -= 5 * DEG;
+  scheduleRender();
+});
+document.getElementById("rRight").addEventListener("click", () => {
+  if(state.mode !== "place") return;
+  state.rotation += 5 * DEG;
+  scheduleRender();
+});
+
+document.getElementById("btnHint").addEventListener("click", () => {
+  if (state.challenge.active) return;
+  state.showHint = !state.showHint;
+  updateUI();
+  scheduleRender();
+});
+
+document.getElementById("btnUndo").addEventListener("click", () => {
+  if(!state.polys.length) return;
+  state.polys.pop();
+  updateUI();
+  scheduleRender();
+});
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  state.polys = [];
+  state.stroke = null;
+  updateUI();
+  scheduleRender();
+});
+
+document.getElementById("btnPlace").addEventListener("click", goPlace);
+document.getElementById("btnGrade").addEventListener("click", grade);
+
+document.getElementById("btnBack").addEventListener("click", () => {
+  state.mode = "draw";
+  state.fitBBox = null;
+  gesture = null;
+  pointers.clear();
+  applyView();
+  updateUI();
+  scheduleRender();
+});
+
+document.getElementById("btnNext").addEventListener("click", async () => {
+  if (state.resultLocked) return;
+  if (state.challenge.active) {
+    if (state.challenge.currentIndex + 1 < 5) {
+      loadChallengeQuestion(state.challenge.currentIndex + 1);
+    } else {
+      showChallengeResult();
+    }
+    return;
+  }
+  state.fitBBox = null;
+  if(state.tab === "muni"){
+    await pickRandomMuniAcrossJapan();
+  } else if (state.tab === "merge") {
+    selectMergePref(randomPrefName() || state.currentPref);
+  } else if (state.tab === "flood100") {
+    await selectFloodPref(randomPrefName() || state.currentPref);
+  } else {
+    selectPref(randomPrefName() || state.currentPref);
+  }
+});
+
+document.getElementById("btnRandom").addEventListener("click", async () => {
+  if(!state.loaded) return;
+  if (state.challenge.active) return;
+  if(state.tab === "muni"){
+    await pickRandomMuniAcrossJapan();
+  } else if (state.tab === "merge") {
+    selectMergePref(randomPrefName() || state.currentPref);
+  } else if (state.tab === "flood100") {
+    await selectFloodPref(randomPrefName() || state.currentPref);
+  } else {
+    selectPref(randomPrefName() || state.currentPref);
+  }
+});
+
+document.getElementById("prefSel").addEventListener("change", async e => {
+  if(!state.loaded) return;
+  if (state.challenge.active) return;
+  const prefName = e.target.value;
+  if(state.tab === "muni"){
+    await enterMuniMode(prefName, true);
+  } else if (state.tab === "merge") {
+    selectMergePref(prefName);
+  } else if (state.tab === "flood100") {
+    await selectFloodPref(prefName);
+  } else {
+    selectPref(prefName);
+  }
+});
+
+document.getElementById("muniSel").addEventListener("change", e => {
+  if(!state.loaded || state.tab !== "muni") return;
+  if (state.challenge.active) return;
+  selectMuniTarget(state.currentPref, e.target.value);
+});
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+/* オープニング画面のイベント */
+document.getElementById("btnChallengeMode").addEventListener("click", () => {
+  document.getElementById("openingMain").hidden = true;
+  document.getElementById("openingChallenge").hidden = false;
+});
+
+document.getElementById("btnOpeningBack").addEventListener("click", () => {
+  document.getElementById("openingMain").hidden = false;
+  document.getElementById("openingChallenge").hidden = true;
+});
+
+document.querySelectorAll("[data-challenge-type]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    await startChallenge(btn.dataset.challengeType);
+  });
+});
+
+document.querySelectorAll(".opening-btn[data-tab]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    document.getElementById("opening").hidden = true;
+    setHeaderDisabled(false);
+    state.challenge.active = false;
+    state.tab = "";
+    await switchTab(btn.dataset.tab);
+  });
+});
+
+document.getElementById("btnHomeTitle").addEventListener("click", () => {
+  if (state.challenge.active) return;
+  returnToOpening();
+});
+
+document.getElementById("btnChallengeCopy").addEventListener("click", copyChallengeSummary);
+
+document.getElementById("btnChallengeRetry").addEventListener("click", async () => {
+  await startChallenge(state.challenge.type);
+});
+
+document.getElementById("btnChallengeHome").addEventListener("click", () => {
+  returnToOpening();
+});
+
+/* =========================================================
+   キャンバスリサイズ対応
+   ========================================================= */
+function resize(){
+  const r = CV.parentElement.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(1, Math.floor(r.width));
+  H = Math.max(1, Math.floor(r.height));
+  CV.width = Math.round(W * DPR);
+  CV.height = Math.round(H * DPR);
+  CV.style.width = W + "px";
+  CV.style.height = H + "px";
+  if(state.loaded){
+    computeBase();
+    updateView();
+    scheduleRender();
+  }
+}
+
+/* =========================================================
+   アプリケーション起動処理
+   ========================================================= */
+async function boot(){
+  const loadingTxt = document.getElementById("loadingTxt");
+
+  let prefs = null;
+  for(const url of SOURCES){
+    try{
+      const gj = await fetchJSON(url, 20000);
+      const p = buildPrefs(gj);
+      if(p.size >= 40){ prefs = p; break; }
+    }catch(err){
+      console.warn("[geo] failed:", url, err);
+    }
+  }
+  if(!prefs){
+    loadingTxt.innerHTML =
+      "地図データを取得できませんでした。<br>インターネット接続を確認して再読み込みしてください。";
+    const sp = document.querySelector(".spin");
+    if(sp) sp.style.display = "none";
+    return;
+  }
+  state.prefs = prefs;
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for(const p of prefs.values()){
+    minX = Math.min(minX, p.bbox.minX);
+    minY = Math.min(minY, p.bbox.minY);
+    maxX = Math.max(maxX, p.bbox.maxX);
+    maxY = Math.max(maxY, p.bbox.maxY);
+  }
+  state.mapBBox = { minX, minY, maxX, maxY };
+
+  const sel = document.getElementById("prefSel");
+  sel.innerHTML = "";
+  for(const name of PREFS){
+    if(!prefs.has(name)) continue;
+    const o = document.createElement("option");
+    o.value = name;
+    o.textContent = name;
+    sel.appendChild(o);
+  }
+
+  state.loaded = true;
+  document.getElementById("loading").remove();
+
+  resize();
+  
+  document.getElementById("opening").hidden = false;
+}
+
+if(window.ResizeObserver){
+  new ResizeObserver(() => resize()).observe(CV.parentElement);
+}else{
+  window.addEventListener("resize", resize);
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
